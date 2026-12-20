@@ -51,7 +51,7 @@
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
                   "<li>Misalkan $P$: hujan turun deras sepanjang sore, dan $Q$: lapangan upacara menjadi becek.</li>" +
-                  '<li>Ingat rumus wajib ekuivalensi (kontraposisi): <span class="text-red-600 font-bold">$P \\rightarrow Q \\equiv \\neg Q \\rightarrow \\neg P$</span> (balik posisi lalu tambahkan kata "tidak").</li>' +
+                  '<li>Ingat rumus wajib ekuivalensi (kontraposisi): <span class="text-red-600 font-bold">$P \\rightarrow Q \\equiv \\sim Q \\rightarrow \\sim P$</span> (balik posisi lalu tambahkan kata "tidak").</li>' +
                   '<li>Jadi hasilnya: <span class="text-red-600 font-bold">"Jika lapangan upacara tidak menjadi becek, maka hujan tidak turun deras sepanjang sore."</span></li>' +
                   '<li>Hati-hati jebakan: hanya menambahkan "tidak" tanpa dibalik (invers) atau hanya dibalik tanpa "tidak" (konvers) keduanya tidak ekuivalen.</li>' +
                 "</ol>"
@@ -304,8 +304,8 @@
               ansB64: _e("OPT_D"),
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
-                  "<li>Ubah kalimat menjadi simbol: $P \\rightarrow (Q \\land \\neg R)$, dengan $P$: terlambat, $Q$: dapat pengurangan nilai, $\\neg R$: tidak berhak kuis bonus.</li>" +
-                  '<li>Pakai kontraposisi + Hukum De Morgan: <span class="text-red-600 font-bold">$\\neg(Q \\land \\neg R) \\rightarrow \\neg P \\equiv (\\neg Q \\lor R) \\rightarrow \\neg P$</span>.</li>' +
+                  "<li>Ubah kalimat menjadi simbol: $P \\rightarrow (Q \\land \\sim R)$, dengan $P$: terlambat, $Q$: dapat pengurangan nilai, $\\sim R$: tidak berhak kuis bonus.</li>" +
+                  '<li>Pakai kontraposisi + Hukum De Morgan: <span class="text-red-600 font-bold">$\\sim(Q \\land \\sim R) \\rightarrow \\sim P \\equiv (\\sim Q \\lor R) \\rightarrow \\sim P$</span>.</li>' +
                   '<li>Kunci utama yang sering menjebak: saat dinegasikan, kata <span class="text-red-600 font-bold">"dan" WAJIB berubah jadi "atau"</span>, dan "tidak berhak" berubah jadi "berhak".</li>' +
                   '<li>Hasilnya: <span class="text-red-600 font-bold">"Jika seorang peserta tidak mendapat pengurangan nilai atau berhak mengikuti kuis bonus, maka ia tidak terlambat menyerahkan laporan praktikum."</span></li>' +
                 "</ol>"
@@ -557,7 +557,7 @@
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
                   "<li>Bentuk soal: $(P \\lor Q) \\rightarrow R$ dengan $P$: rilis album, $Q$: tur konser, $R$: popularitas naik.</li>" +
-                  '<li>Gunakan kontraposisi + Hukum De Morgan: <span class="text-red-600 font-bold">$\\neg R \\rightarrow \\neg(P \\lor Q) \\equiv \\neg R \\rightarrow (\\neg P \\land \\neg Q)$</span>.</li>' +
+                  '<li>Gunakan kontraposisi + Hukum De Morgan: <span class="text-red-600 font-bold">$\\sim R \\rightarrow \\sim(P \\lor Q) \\equiv \\sim R \\rightarrow (\\sim P \\land \\sim Q)$</span>.</li>' +
                   '<li>Perhatikan perubahan tanda: kata <span class="text-red-600 font-bold">"atau" ($\\lor$) berubah menjadi "dan" ($\\land$)</span>.</li>' +
                   '<li>Jadi: <span class="text-red-600 font-bold">"Jika popularitas seorang penyanyi tidak meningkat secara signifikan, maka penyanyi tersebut tidak merilis album baru dan tidak mengadakan tur konser di lima kota."</span></li>' +
                 "</ol>"
@@ -600,9 +600,9 @@
               ansB64: _e("OPT_C"),
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
-                  '<li>Kata <span class="text-red-600 font-bold">"namun" dalam logika sama artinya dengan "dan" ($\\land$)</span>, jadi bentuk soal: $\\forall x(\\neg M \\land P)$.</li>' +
+                  '<li>Kata <span class="text-red-600 font-bold">"namun" dalam logika sama artinya dengan "dan" ($\\land$)</span>, jadi bentuk soal: Semua: $(\\sim M \\land P)$.</li>' +
                   '<li>Cara 1 (langsung): cukup tambahkan "Tidak semua..." di depan kalimat asli $\\rightarrow$ cocok dengan pernyataan <span class="text-red-600 font-bold">(ii)</span>.</li>' +
-                  '<li>Cara 2 (De Morgan): "Semua" $\\rightarrow$ "Ada", dan <span class="text-red-600 font-bold">$\\neg(\\neg M \\land P) \\equiv M \\lor \\neg P$</span> (memiliki massa atau tidak memiliki momentum) $\\rightarrow$ cocok dengan pernyataan <span class="text-red-600 font-bold">(iv)</span>.</li>' +
+                  '<li>Cara 2 (De Morgan): "Semua" $\\rightarrow$ "Ada", dan <span class="text-red-600 font-bold">$\\sim(\\sim M \\land P) \\equiv M \\lor \\sim P$</span> (memiliki massa atau tidak memiliki momentum) $\\rightarrow$ cocok dengan pernyataan <span class="text-red-600 font-bold">(iv)</span>.</li>' +
                   '<li>Jadi yang benar adalah <span class="text-red-600 font-bold">(ii) dan (iv) saja</span>.</li>' +
                 "</ol>"
               )
@@ -843,8 +843,8 @@
               ansB64: _e("OPT_B"),
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
-                  '<li>Pahami arti kata "kecuali jika": syarat agar dana cair ($B$) ada dua, yaitu prototipe selesai ($P$) DAN laporan tidak defisit ($\\neg D$). Jadi: <span class="text-red-600 font-bold">$(P \\land \\neg D) \\rightarrow B$</span>.</li>' +
-                  '<li>Pakai rumus kontraposisi + Hukum De Morgan: <span class="text-red-600 font-bold">$\\neg B \\rightarrow \\neg(P \\land \\neg D) \\equiv \\neg B \\rightarrow (\\neg P \\lor D)$</span>.</li>' +
+                  '<li>Pahami arti kata "kecuali jika": syarat agar dana cair ($B$) ada dua, yaitu prototipe selesai ($P$) DAN laporan tidak defisit ($\\sim D$). Jadi: <span class="text-red-600 font-bold">$(P \\land \\sim D) \\rightarrow B$</span>.</li>' +
+                  '<li>Pakai rumus kontraposisi + Hukum De Morgan: <span class="text-red-600 font-bold">$\\sim B \\rightarrow \\sim(P \\land \\sim D) \\equiv \\sim B \\rightarrow (\\sim P \\lor D)$</span>.</li>' +
                   '<li>Artinya: jika dana hibah tahap kedua tidak dicairkan, minimal salah satu penyebab terjadi&mdash;<span class="text-red-600 font-bold">tim riset tidak menyelesaikan prototipe sebelum tenggat waktu ATAU laporan keuangan mengalami defisit</span>.</li>' +
                 "</ol>"
               )
@@ -894,10 +894,10 @@
               ansB64: _e("1S-2B-3B-4S"),
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
-                  '<li>Tulis bentuk asal: $S \\equiv \\forall x(\\neg E \\land L)$ (kata "tetapi" sama dengan "dan"). Maka rumus negasinya: <span class="text-red-600 font-bold">$\\neg S \\equiv \\exists x(E \\lor \\neg L)$</span>.</li>' +
+                  '<li>Tulis bentuk asal: $S \\equiv$ Semua: $(\\sim E \\land L)$ (kata "tetapi" sama dengan "dan"). Maka rumus negasinya: <span class="text-red-600 font-bold">$\\sim S \\equiv$ Ada: $(E \\lor \\sim L)$</span>.</li>' +
                   '<li><strong>Pernyataan 1 (<span class="text-red-600 font-bold">Salah</span>):</strong> "Semua" belum diubah jadi "Ada" dan "dan" belum diubah jadi "atau".</li>' +
-                  '<li><strong>Pernyataan 2 (<span class="text-red-600 font-bold">Benar</span>):</strong> Persis sesuai rumus $\\neg S$: "Ada ... menghasilkan emisi atau tidak memerlukan baterai litium".</li>' +
-                  '<li><strong>Pernyataan 3 (<span class="text-red-600 font-bold">Benar</span>):</strong> Negasi dari $\\neg S$ kembali ke $S$ ("Tidak ada" adalah lawan dari "Ada").</li>' +
+                  '<li><strong>Pernyataan 2 (<span class="text-red-600 font-bold">Benar</span>):</strong> Persis sesuai rumus $\\sim S$: "Ada ... menghasilkan emisi atau tidak memerlukan baterai litium".</li>' +
+                  '<li><strong>Pernyataan 3 (<span class="text-red-600 font-bold">Benar</span>):</strong> Negasi dari $\\sim S$ kembali ke $S$ ("Tidak ada" adalah lawan dari "Ada").</li>' +
                   '<li><strong>Pernyataan 4 (<span class="text-red-600 font-bold">Salah</span>):</strong> Pernyataan "Semua" langsung gugur (salah) begitu ditemukan 1 saja contoh pengecualian.</li>' +
                 "</ol>"
               )
@@ -933,9 +933,10 @@
               ansB64: _e("OPT_C"),
               expB64: _e(
                 '<ol class="list-decimal pl-5 space-y-1.5 text-sm">' +
-                  '<li>Hubungkan dua info pasti: (1) <span class="text-red-600 font-bold">tidur &lt; 5 jam punya risiko gangguan metabolisme $2\\times$ lebih tinggi</span>, dan (2) sebanyak <span class="text-red-600 font-bold">$35\\%$ (sebagian) Kelompok Y malah turun jam tidurnya jadi &lt; 5 jam</span> setelah minum suplemen.</li>' +
-                  '<li>Artinya, <span class="text-red-600 font-bold">sebagian sukarelawan Kelompok Y justru mengalami peningkatan risiko gangguan metabolisme setelah mengonsumsi suplemen tersebut</span>.</li>' +
-                  '<li>Cek jebakan: teks jelas menulis Kelompok X "belum menyamai Kelompok Y", sehingga klaim bahwa risiko Kelompok X sudah menyamai Kelompok Y salah.</li>' +
+                  "<li>Tulis rantai premis: (1) $B \\rightarrow (M \\land K)$, (2) $K \\rightarrow (A \\lor C)$, dan fakta: $\\sim A \\land \\sim C \\equiv \\sim(A \\lor C)$.</li>" +
+                  '<li>Mundur dari premis (2) pakai Modus Tollens: karena $\\sim(A \\lor C)$, maka pasti <span class="text-red-600 font-bold">$\\sim K$</span> (tidak merekrut tim keamanan data).</li>' +
+                  '<li>Mundur ke premis (1): karena $K$ salah, maka $(M \\land K)$ otomatis salah, sehingga pasti <span class="text-red-600 font-bold">$\\sim B$</span> (tidak memperoleh pendanaan seri B).</li>' +
+                  '<li>Awas jebakan: kita tidak bisa memastikan apakah $M$ (perluas pasar) terjadi atau tidak. Jadi yang pasti benar hanya <span class="text-red-600 font-bold">$\\sim B \\land \\sim K$</span> (tidak memperoleh pendanaan seri B dan tidak merekrut tim keamanan data).</li>' +
                 "</ol>"
               )
             }
