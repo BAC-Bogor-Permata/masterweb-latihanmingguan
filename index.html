@@ -173,6 +173,31 @@
       animation: softPulseRing 2s infinite;
     }
 
+    /* Animasi pop halus kartu Poin Streak di layar hasil misi */
+    @keyframes streakPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.84) translateY(8px);
+      }
+      55% {
+        opacity: 1;
+        transform: scale(1.06) translateY(-2px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    .animate-streak-pop {
+      animation: streakPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-streak-pop,
+      .tracker-active-pulse {
+        animation: none !important;
+      }
+    }
+
     /* Proteksi Anti-Bocor Mode Review */
     body.review-protected,
     body.review-protected * {
@@ -192,6 +217,11 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- ========================================================================
+       CANVAS OVERLAY FIREWORKS (KEMBANG API STREAK — POINTER-EVENTS-NONE)
+  ========================================================================= -->
+  <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
 
   <!-- ========================================================================
        GLOBAL NAMESPACE INISIALISASI MODUL SOAL MINGGUAN
@@ -234,6 +264,19 @@
        MAIN VIEWPORT CONTAINER
   ========================================================================= -->
   <main id="app-main" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ====================================================================
+         STATE 0: BOOT / LOADING AUTO-LOGIN (ANTI-LAYAR PUTIH SAAT RELOAD)
+    ===================================================================== -->
+    <section id="view-boot" class="flex flex-col items-center justify-center min-h-[60vh] text-center px-4">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-md px-8 py-9 max-w-sm w-full space-y-4">
+        <div class="w-12 h-12 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin mx-auto"></div>
+        <div class="space-y-1">
+          <p id="boot-status-title" class="text-base font-extrabold text-slate-900">Memuat beranda latihanmu...</p>
+          <p id="boot-status-sub" class="text-xs text-slate-500 leading-relaxed">Menyelaraskan jadwal misi dan progres adaptif dari server.</p>
+        </div>
+      </div>
+    </section>
 
     <!-- ====================================================================
          STATE 1: LOGIN
@@ -588,9 +631,12 @@
                 <p id="res-accuracy-score" class="text-2xl font-extrabold text-slate-900 mt-1">0/5</p>
                 <p id="res-accuracy-pct" class="text-xs font-semibold text-blue-600 mt-0.5">0%</p>
               </div>
-              <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-center">
+              <div id="res-streak-card" class="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-300/80 p-4 text-center shadow-xs">
                 <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Poin Streak Didapat</p>
-                <p id="res-streak-earned" class="text-2xl font-extrabold text-amber-950 mt-1">+0</p>
+                <p class="text-2xl font-extrabold text-amber-950 mt-1 inline-flex items-center justify-center gap-1">
+                  <span id="res-streak-earned">+0</span>
+                  <span id="res-streak-fire" class="text-xl leading-none" aria-hidden="true">&#128293;</span>
+                </p>
                 <p id="res-streak-status" class="text-xs font-semibold text-amber-700 mt-0.5">On-Time</p>
               </div>
               <div class="rounded-xl bg-blue-50 border border-blue-200 p-4 text-center">
@@ -679,7 +725,7 @@
         <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-xl">&#9888;&#65039;</span>
         <div>
           <h3 class="font-extrabold text-base leading-tight">Peringatan Fokus Latihan</h3>
-          <p class="text-xs text-amber-100">Latihan tetap berlanjut — tidak dihentikan</p>
+          <p class="text-xs text-amber-100">Latihan tetap berlanjut &mdash; tidak dihentikan</p>
         </div>
       </div>
       <div class="p-5 space-y-4">
@@ -746,6 +792,7 @@
         GOOGLE_SCRIPT_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyQtaFm5eP-SbVFeJnDH6I2TVuCLAOe50Z8p_nHEof2dEn771SWc1wTz2IvlkVE0_y3/exec",
         SOFT_LOCK_SEC: 4,
         TAB_BLUR_MIN_SEC: 3,
+        FETCH_TIMEOUT_MS: 15000,
         STORAGE_USER_KEY: "BA_LATIHAN5L_USER_V1",
         STORAGE_PENDING_SUBMIT_KEY: "BA_LATIHAN5L_PENDING_SUBMIT_V1"
       };
@@ -764,10 +811,19 @@
       const INDONESIAN_DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
       const INDONESIAN_MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
+      const VIEW_ID_MAP = {
+        BOOT: "view-boot",
+        LOGIN: "view-login",
+        DASHBOARD: "view-dashboard",
+        MISSION: "view-mission",
+        MISSION_RESULT: "view-result",
+        REVIEW: "view-review"
+      };
+
       /* ======================================================================
          2. GLOBAL APPLICATION STATE
       ====================================================================== */
-      let appState = "LOGIN"; // LOGIN | DASHBOARD | MISSION | MISSION_RESULT | REVIEW
+      let appState = "BOOT"; // BOOT | LOGIN | DASHBOARD | MISSION | MISSION_RESULT | REVIEW
 
       const portalData = {
         credentials: null,       // { nama_input, kode_verifikasi }
@@ -800,6 +856,16 @@
       // State pengawasan PR rumah (tab blur)
       let blurStartMs = null;
       let lastLeaveEventMs = 0;
+
+      // State animasi kembang api HTML5 Canvas murni
+      const fireworksState = {
+        rafId: null,
+        timeouts: [],
+        particles: [],
+        running: false,
+        endTimeMs: 0,
+        resizeHandler: null
+      };
 
       /* ======================================================================
          3. UTILITAS UMUM, BASE64 UTF-8, DETEKSI iOS/iPadOS, & WAKTU WIB
@@ -879,12 +945,10 @@
           const n = Number(s);
           return n < 1e12 ? n * 1000 : n;
         }
-        // Cek apakah sudah memiliki offset zona waktu (Z atau +HH:MM / -HH:MM)
         if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) {
           const t = Date.parse(s);
           return isNaN(t) ? null : t;
         }
-        // Normalisasi "YYYY-MM-DD HH:mm(:ss)" -> ISO +07:00
         const normalized = s.replace(" ", "T");
         const hasTime = normalized.includes("T");
         const isoWib = hasTime ? (normalized + "+07:00") : (normalized + "T00:00:00+07:00");
@@ -1073,7 +1137,170 @@
       }
 
       /* ======================================================================
-         5. API CLIENT (TANPA mode: 'no-cors', POST text/plain;charset=utf-8)
+         4B. ANIMASI FIREWORKS (KEMBANG API HTML5 CANVAS MURNI — ZERO LIBRARY)
+      ====================================================================== */
+      function stopStreakFireworks() {
+        fireworksState.running = false;
+        if (fireworksState.rafId !== null) {
+          cancelAnimationFrame(fireworksState.rafId);
+          fireworksState.rafId = null;
+        }
+        fireworksState.timeouts.forEach(function (tid) {
+          clearTimeout(tid);
+        });
+        fireworksState.timeouts = [];
+        fireworksState.particles = [];
+
+        if (fireworksState.resizeHandler) {
+          window.removeEventListener("resize", fireworksState.resizeHandler);
+          fireworksState.resizeHandler = null;
+        }
+
+        const canvas = document.getElementById("fireworks-canvas");
+        if (canvas) {
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+          canvas.classList.add("hidden");
+        }
+      }
+
+      function launchStreakFireworks(intensity) {
+        stopStreakFireworks();
+
+        // Hormati preferensi aksesibilitas prefers-reduced-motion
+        try {
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+          }
+        } catch (e) {}
+
+        if (intensity !== "HIGH" && intensity !== "SOFT") return;
+
+        const canvas = document.getElementById("fireworks-canvas");
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const palette = ["#f59e0b", "#3b82f6", "#10b981", "#f97316", "#ec4899"];
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        function resizeCanvas() {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        resizeCanvas();
+        fireworksState.resizeHandler = resizeCanvas;
+        window.addEventListener("resize", resizeCanvas);
+        canvas.classList.remove("hidden");
+
+        function spawnBurst(cxRatio, cyRatio, count) {
+          if (!fireworksState.running) return;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const cx = w * cxRatio;
+          const cy = h * cyRatio;
+          const mainColor = palette[Math.floor(Math.random() * palette.length)];
+          const accentColor = palette[Math.floor(Math.random() * palette.length)];
+
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+            const speed = (intensity === "HIGH" ? 2.4 : 1.9) + Math.random() * (intensity === "HIGH" ? 4.4 : 2.8);
+            fireworksState.particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.8,
+              radius: 2.2 + Math.random() * 2.4,
+              color: Math.random() < 0.7 ? mainColor : accentColor,
+              alpha: 1,
+              decay: 0.014 + Math.random() * 0.012,
+              gravity: 0.075 + Math.random() * 0.03
+            });
+          }
+        }
+
+        fireworksState.running = true;
+        const now = performance.now();
+
+        if (intensity === "HIGH") {
+          // 6 ledakan bertahap tiap 360-440ms di bagian atas-tengah layar (~3.2 detik)
+          fireworksState.endTimeMs = now + 3300;
+          const bursts = [
+            { delay: 40, x: 0.28, y: 0.28, count: 44 },
+            { delay: 420, x: 0.72, y: 0.24, count: 46 },
+            { delay: 820, x: 0.50, y: 0.20, count: 52 },
+            { delay: 1220, x: 0.22, y: 0.36, count: 40 },
+            { delay: 1620, x: 0.78, y: 0.34, count: 42 },
+            { delay: 2020, x: 0.50, y: 0.30, count: 48 }
+          ];
+          bursts.forEach(function (b) {
+            const tid = setTimeout(function () {
+              spawnBurst(b.x, b.y, b.count);
+            }, b.delay);
+            fireworksState.timeouts.push(tid);
+          });
+        } else {
+          // 2 ledakan lembut (~2.0 detik)
+          fireworksState.endTimeMs = now + 2100;
+          const bursts = [
+            { delay: 60, x: 0.35, y: 0.28, count: 32 },
+            { delay: 480, x: 0.65, y: 0.26, count: 32 }
+          ];
+          bursts.forEach(function (b) {
+            const tid = setTimeout(function () {
+              spawnBurst(b.x, b.y, b.count);
+            }, b.delay);
+            fireworksState.timeouts.push(tid);
+          });
+        }
+
+        function tick(ts) {
+          if (!fireworksState.running) return;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+
+          const remaining = [];
+          for (let i = 0; i < fireworksState.particles.length; i++) {
+            const p = fireworksState.particles[i];
+            p.vx *= 0.982;
+            p.vy = p.vy * 0.982 + p.gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.alpha -= p.decay;
+
+            if (p.alpha > 0.02) {
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+              remaining.push(p);
+            }
+          }
+          fireworksState.particles = remaining;
+
+          if (ts >= fireworksState.endTimeMs && fireworksState.particles.length === 0) {
+            stopStreakFireworks();
+            return;
+          }
+
+          fireworksState.rafId = requestAnimationFrame(tick);
+        }
+
+        fireworksState.rafId = requestAnimationFrame(tick);
+      }
+
+      /* ======================================================================
+         5. API CLIENT (POST text/plain;charset=utf-8 + TIMEOUT 15 DETIK)
       ====================================================================== */
       function sleep(ms) {
         return new Promise(function (resolve) { setTimeout(resolve, ms); });
@@ -1089,6 +1316,7 @@
 
         const maxRetries = options.retries != null ? options.retries : 1;
         const useJitter = !!options.useJitter;
+        const timeoutMs = options.timeoutMs != null ? options.timeoutMs : PORTAL_CONFIG.FETCH_TIMEOUT_MS;
 
         if (useJitter) {
           const jitterMs = 200 + Math.floor(Math.random() * 601); // 200-800ms
@@ -1097,14 +1325,29 @@
 
         let lastError = null;
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
+          let controller = null;
+          let timeoutId = null;
           try {
-            const response = await fetch(url, {
+            if (typeof AbortController !== "undefined") {
+              controller = new AbortController();
+              timeoutId = setTimeout(function () {
+                controller.abort();
+              }, timeoutMs);
+            }
+
+            const fetchOpts = {
               method: "POST",
               headers: {
                 "Content-Type": "text/plain;charset=utf-8"
               },
               body: JSON.stringify(payload)
-            });
+            };
+            if (controller) {
+              fetchOpts.signal = controller.signal;
+            }
+
+            const response = await fetch(url, fetchOpts);
+            if (timeoutId) clearTimeout(timeoutId);
 
             if (!response.ok) {
               throw new Error("Server merespons status HTTP " + response.status);
@@ -1133,7 +1376,15 @@
 
             return json;
           } catch (err) {
-            lastError = err;
+            if (timeoutId) clearTimeout(timeoutId);
+            if (err && err.name === "AbortError") {
+              const timeoutErr = new Error("Koneksi ke server melebihi batas waktu (15 detik).");
+              timeoutErr.isTimeout = true;
+              lastError = timeoutErr;
+            } else {
+              lastError = err;
+            }
+
             if (err && err.isBusinessError) {
               throw err;
             }
@@ -1149,7 +1400,6 @@
       /* ======================================================================
          6. NORMALISASI DATA SERVER (PROFIL, DAFTAR MINGGU, RIWAYAT MISI)
       ====================================================================== */
-
       function getSubtestLevelFromProfil(profil, subtesCode) {
         if (!profil) return 2;
         const code = String(subtesCode || "").toUpperCase();
@@ -1157,6 +1407,7 @@
         const candidates = [
           profil.levels && profil.levels[code],
           profil.levels && profil.levels[lower],
+          profil["lvl_" + code],
           profil["level_" + lower],
           profil["Level_" + code],
           profil["level_" + code],
@@ -1166,7 +1417,7 @@
           const val = Number(candidates[i]);
           if (val >= 1 && val <= 5) return Math.round(val);
         }
-        return 2; // fallback aman
+        return 2;
       }
 
       function normalizeMissionItem(raw, idx) {
@@ -1181,17 +1432,22 @@
         );
         const ontimeDeadlineMs = parseWibTimestampMs(
           raw.ontime_deadline_ms != null ? raw.ontime_deadline_ms :
-          (raw.ontime_deadline || raw.batas_ontime || raw.deadline_ontime || raw.deadline_wib)
+          (raw.ontime_deadline || raw.batas_ontime || raw.batas_ontime_wib || raw.deadline_ontime || raw.deadline_wib)
+        );
+        const batasMingguMs = parseWibTimestampMs(
+          raw.batas_minggu_ms != null ? raw.batas_minggu_ms : raw.batas_minggu_wib
         );
 
         const weekOrderMatch = weekId.match(/\d+/);
-        const weekNum = raw.week_order != null ? Number(raw.week_order) : (weekOrderMatch ? Number(weekOrderMatch[0]) : (idx + 1));
+        const weekNum = raw.week_no != null ? Number(raw.week_no) :
+                        raw.week_order != null ? Number(raw.week_order) :
+                        (weekOrderMatch ? Number(weekOrderMatch[0]) : (idx + 1));
 
         return {
           raw: raw,
           week_id: weekId,
           week_num: weekNum,
-          week_label: raw.week_label || raw.label_minggu || raw.nama_minggu || ("Minggu " + weekNum),
+          week_label: raw.week_label || raw.judul_minggu || raw.label_minggu || raw.nama_minggu || ("Minggu " + weekNum),
           mission_id: missionId,
           mission_no: isNaN(missionNo) ? ((idx % 4) + 1) : missionNo,
           subtes: subtes,
@@ -1200,6 +1456,7 @@
           bank_key: String(raw.bank_key || (weekId + "_" + subtes)).trim(),
           open_at_ms: openAtMs,
           ontime_deadline_ms: ontimeDeadlineMs,
+          batas_minggu_ms: batasMingguMs,
           jadwal_label: raw.jadwal_label || raw.periode_ontime || "",
           short_date: raw.short_date || raw.tanggal_singkat || (openAtMs ? formatWibDateShort(openAtMs) : missionId)
         };
@@ -1207,11 +1464,12 @@
 
       /**
        * Menghitung status jadwal & estimasi Poin Streak (6 tangga: 25 / 20 / 15 / 10 / 5 / 0)
-       * berdasarkan jam server WIB saat ini.
+       * selaras dengan jam server WIB & aturan Code.gs.
        */
       function evaluateMissionSchedule(mission, nowMs) {
         const openMs = mission.open_at_ms;
         const deadlineMs = mission.ontime_deadline_ms;
+        const batasMingguMs = mission.batas_minggu_ms;
 
         if (openMs && nowMs < openMs) {
           return {
@@ -1229,14 +1487,48 @@
           };
         }
 
-        // Susulan: hitung jumlah hari keterlambatan berbasis kalender WIB
+        // Jika batas_minggu_ms tersedia, ikuti persis logika 6 tangga Code.gs
+        if (batasMingguMs) {
+          if (nowMs <= batasMingguMs) {
+            let activeMissionNo = mission.mission_no + 1;
+            (portalData.daftarMinggu || []).forEach(function (other) {
+              if (
+                other.week_num === mission.week_num &&
+                other.open_at_ms &&
+                other.open_at_ms <= nowMs &&
+                other.mission_no > activeMissionNo
+              ) {
+                activeMissionNo = other.mission_no;
+              }
+            });
+            const diffMisi = activeMissionNo - mission.mission_no;
+            const pts = diffMisi <= 1 ? 20 : 15;
+            return {
+              state: "LATE",
+              points: pts,
+              label: "Susulan (+" + pts + " Poin)"
+            };
+          } else {
+            const weeksLate = Math.ceil((nowMs - batasMingguMs) / (7 * 24 * 3600 * 1000));
+            let pts = 0;
+            if (weeksLate <= 1) pts = 10;
+            else if (weeksLate === 2) pts = 5;
+            else pts = 0;
+            return {
+              state: "LATE",
+              points: pts,
+              label: "Susulan (+" + pts + " Poin)"
+            };
+          }
+        }
+
+        // Fallback berbasis hari keterlambatan WIB
         const pNow = getWibParts(nowMs);
         const pDead = getWibParts(deadlineMs);
         const nowDayUtc = Date.UTC(pNow.year, pNow.month, pNow.day);
         const deadDayUtc = Date.UTC(pDead.year, pDead.month, pDead.day);
         const diffDays = Math.max(1, Math.round((nowDayUtc - deadDayUtc) / 86400000));
 
-        // 6 tangga: On-Time=25, H+1=20, H+2=15, H+3=10, H+4=5, >=H+5=0
         let pts = 0;
         if (diffDays === 1) pts = 20;
         else if (diffDays === 2) pts = 15;
@@ -1280,12 +1572,14 @@
         }
 
         const streakPoints = Number(
-          rec.poin_streak != null ? rec.poin_streak :
-          (rec.streak_points != null ? rec.streak_points : 0)
+          rec.poin_streak_final != null ? rec.poin_streak_final :
+          (rec.poin_streak != null ? rec.poin_streak :
+          (rec.streak_points != null ? rec.streak_points : 0))
         );
 
-        const statusWaktu = String(rec.status_waktu || rec.timing_status || "").toUpperCase();
+        const statusWaktu = String(rec.status_ketepatan || rec.status_waktu || rec.timing_status || "").toUpperCase();
         const isOntime = rec.is_ontime === true ||
+                         Number(rec.api_ontime) === 1 ||
                          statusWaktu === "ON_TIME" ||
                          statusWaktu === "ONTIME" ||
                          statusWaktu === "TEPAT_WAKTU" ||
@@ -1305,14 +1599,60 @@
           start_level: Number(rec.start_level || rec.level_awal || 2),
           end_level: Number(rec.end_level || rec.level_akhir || rec.end_level_server || rec.start_level || 2),
           tab_blur_count: Number(rec.tab_blur_count || 0),
-          completed_at: rec.completed_at || rec.timestamp || "",
+          completed_at: rec.completed_at || rec.timestamp_wib || rec.timestamp || "",
           logs: Array.isArray(parsedLogs) ? parsedLogs : []
         };
       }
 
+      function saveStoredCredentials(namaInput, kodeVerifikasi) {
+        try {
+          const cleanNama = String(namaInput || "").trim();
+          const cleanKode = String(kodeVerifikasi || "").trim().toUpperCase();
+          if (cleanNama && cleanKode) {
+            localStorage.setItem(PORTAL_CONFIG.STORAGE_USER_KEY, JSON.stringify({
+              nama_input: cleanNama,
+              kode_verifikasi: cleanKode
+            }));
+          }
+        } catch (e) {}
+      }
+
+      function readStoredCredentials() {
+        try {
+          const raw = localStorage.getItem(PORTAL_CONFIG.STORAGE_USER_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") {
+            localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
+            return null;
+          }
+          const nama = parsed.nama_input;
+          const kode = parsed.kode_verifikasi;
+          if (typeof nama !== "string" || typeof kode !== "string" || !nama.trim() || !kode.trim()) {
+            localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
+            return null;
+          }
+          return {
+            nama_input: nama.trim(),
+            kode_verifikasi: kode.trim().toUpperCase()
+          };
+        } catch (e) {
+          try {
+            localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
+          } catch (e2) {}
+          return null;
+        }
+      }
+
       function applyLoginResponse(resp, creds) {
-        portalData.credentials = creds;
-        portalData.profil = resp.profil || resp.profile || { nama_siswa: creds.nama_input, kode_verifikasi: creds.kode_verifikasi };
+        portalData.credentials = {
+          nama_input: String(creds.nama_input || "").trim(),
+          kode_verifikasi: String(creds.kode_verifikasi || "").trim().toUpperCase()
+        };
+        portalData.profil = resp.profil || resp.profile || {
+          nama_siswa: portalData.credentials.nama_input,
+          kode_verifikasi: portalData.credentials.kode_verifikasi
+        };
 
         // Sinkronisasi jam server
         const srvMs = parseWibTimestampMs(resp.server_now_ms || resp.server_time_ms || resp.server_now);
@@ -1352,7 +1692,6 @@
             if (id) portalData.usedItemIds.add(String(id).trim());
           });
         }
-        // Gabungkan juga dari logs riwayat_misi
         Object.keys(portalData.riwayatMisiMap).forEach(function (mId) {
           const hist = portalData.riwayatMisiMap[mId];
           (hist.logs || []).forEach(function (l) {
@@ -1360,62 +1699,65 @@
           });
         });
 
-        // Simpan kredensial ke localStorage untuk auto-login
-        try {
-          localStorage.setItem(PORTAL_CONFIG.STORAGE_USER_KEY, JSON.stringify({
-            nama_input: creds.nama_input,
-            kode_verifikasi: creds.kode_verifikasi
-          }));
-        } catch (e) {}
+        // Simpan kredensial seragam { nama_input, kode_verifikasi } ke localStorage
+        saveStoredCredentials(portalData.credentials.nama_input, portalData.credentials.kode_verifikasi);
       }
 
       /* ======================================================================
-         7. STATE MACHINE ROUTER & HEADER DINAMIS
+         7. STATE MACHINE ROUTER (switchView ANTI-BLANK SCREEN) & HEADER DINAMIS
       ====================================================================== */
-      function setAppState(nextState) {
-        appState = nextState;
+      function switchView(viewName) {
+        const requestedKey = VIEW_ID_MAP[viewName] ? viewName : "LOGIN";
+        const targetId = VIEW_ID_MAP[requestedKey];
+        const targetEl = document.getElementById(targetId) || document.getElementById("view-login");
+        const resolvedState = (targetEl && targetEl.id === targetId) ? requestedKey : "LOGIN";
+
+        appState = resolvedState;
+
+        // Matikan fireworks begitu keluar dari layar MISSION_RESULT
+        if (resolvedState !== "MISSION_RESULT") {
+          stopStreakFireworks();
+        }
 
         // Proteksi anti-copy aktif khusus di Mode Review
-        if (nextState === "REVIEW") {
+        if (resolvedState === "REVIEW") {
           document.body.classList.add("review-protected");
         } else {
           document.body.classList.remove("review-protected");
         }
 
         // Bersihkan timer stopwatch misi bila keluar dari MISSION
-        if (nextState !== "MISSION" && missionState && missionState.timerIntervalId) {
+        if (resolvedState !== "MISSION" && missionState && missionState.timerIntervalId) {
           clearInterval(missionState.timerIntervalId);
           missionState.timerIntervalId = null;
         }
-        if (nextState !== "MISSION") {
+        if (resolvedState !== "MISSION") {
           blurStartMs = null;
         }
 
-        // Toggle visibility tiap section
-        const views = {
-          LOGIN: "view-login",
-          DASHBOARD: "view-dashboard",
-          MISSION: "view-mission",
-          MISSION_RESULT: "view-result",
-          REVIEW: "view-review"
-        };
-        Object.keys(views).forEach(function (k) {
-          const el = document.getElementById(views[k]);
+        // Sembunyikan semua view kecuali target yang valid (anti-blank screen)
+        Object.keys(VIEW_ID_MAP).forEach(function (k) {
+          const el = document.getElementById(VIEW_ID_MAP[k]);
           if (el) {
-            if (k === nextState) el.classList.remove("hidden");
+            if (el === targetEl) el.classList.remove("hidden");
             else el.classList.add("hidden");
           }
         });
 
         renderHeaderRight();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        try {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e) {
+          window.scrollTo(0, 0);
+        }
       }
 
       function renderHeaderRight() {
         const container = document.getElementById("header-right");
+        if (!container) return;
         container.innerHTML = "";
 
-        if (appState === "LOGIN") {
+        if (appState === "LOGIN" || appState === "BOOT") {
           container.innerHTML = `
             <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">
               SNBT 2027
@@ -1471,28 +1813,40 @@
           </div>
         `;
 
-        document.getElementById("btn-header-refresh").addEventListener("click", handleRefreshData);
-        document.getElementById("btn-header-logout").addEventListener("click", handleLogout);
+        const refreshBtn = document.getElementById("btn-header-refresh");
+        const logoutBtn = document.getElementById("btn-header-logout");
+        if (refreshBtn) refreshBtn.addEventListener("click", handleRefreshData);
+        if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
       }
 
       /* ======================================================================
-         8. LOGIN, AUTO-LOGIN, REFRESH, & LOGOUT
+         8. LOGIN MANUAL, AUTO-LOGIN ANTI-BLANK SCREEN, REFRESH, & LOGOUT
       ====================================================================== */
-      async function performLogin(namaInput, kodeVerifikasi, isAuto) {
+      function showLoginError(msg) {
         const errorBox = document.getElementById("login-error-box");
-        errorBox.classList.add("hidden");
+        if (!errorBox) return;
+        if (msg) {
+          errorBox.textContent = msg;
+          errorBox.classList.remove("hidden");
+        } else {
+          errorBox.textContent = "";
+          errorBox.classList.add("hidden");
+        }
+      }
+
+      async function performManualLogin(namaInput, kodeVerifikasi) {
+        showLoginError("");
 
         const namaClean = String(namaInput || "").trim();
         const kodeClean = String(kodeVerifikasi || "").trim().toUpperCase();
 
         if (!namaClean || !kodeClean) {
-          errorBox.textContent = "Mohon isi Nama Lengkap Siswa dan Kode Verifikasi terlebih dahulu.";
-          errorBox.classList.remove("hidden");
+          showLoginError("Mohon isi Nama Lengkap Siswa dan Kode Verifikasi terlebih dahulu.");
           return;
         }
 
         showLoading(
-          isAuto ? "Menyambungkan kembali akunmu..." : "Memverifikasi akun siswa...",
+          "Memverifikasi akun siswa...",
           "Mengambil jadwal misi dan progres adaptif dari server"
         );
 
@@ -1501,28 +1855,80 @@
             action: "login_portal",
             nama_input: namaClean,
             kode_verifikasi: kodeClean
-          }, { retries: 2 });
+          }, { retries: 2, timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS });
 
           applyLoginResponse(resp, { nama_input: namaClean, kode_verifikasi: kodeClean });
-          hideLoading();
           renderDashboard();
-          setAppState("DASHBOARD");
+          hideLoading();
+          switchView("DASHBOARD");
           startDashboardClock();
-          if (!isAuto) {
-            showToast("Selamat datang kembali, " + (portalData.profil.nama_siswa || namaClean) + "!", "success");
-          }
+          showToast("Selamat datang kembali, " + (portalData.profil.nama_siswa || namaClean) + "!", "success");
         } catch (err) {
           hideLoading();
-          if (isAuto) {
-            // Tampilkan form login dengan data prefill agar siswa bisa sekali klik masuk
+          console.error("[performManualLogin] Error:", err);
+          showLoginError(err.message || "Gagal masuk. Periksa kembali Nama dan Kode Verifikasi kamu.");
+          switchView("LOGIN");
+        }
+      }
+
+      async function autoLogin(creds) {
+        try {
+          if (!creds || typeof creds.nama_input !== "string" || typeof creds.kode_verifikasi !== "string" ||
+              !creds.nama_input.trim() || !creds.kode_verifikasi.trim()) {
+            try {
+              localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
+            } catch (e) {}
+            switchView("LOGIN");
+            return;
+          }
+
+          const namaClean = creds.nama_input.trim();
+          const kodeClean = creds.kode_verifikasi.trim().toUpperCase();
+
+          // Tampilkan #view-boot agar tidak pernah ada layar putih kosong saat auto-login
+          switchView("BOOT");
+
+          const resp = await postToGas({
+            action: "login_portal",
+            nama_input: namaClean,
+            kode_verifikasi: kodeClean
+          }, { retries: 1, timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS });
+
+          applyLoginResponse(resp, { nama_input: namaClean, kode_verifikasi: kodeClean });
+
+          try {
+            renderDashboard();
+          } catch (renderErr) {
+            console.error("[autoLogin -> renderDashboard] Error:", renderErr);
             document.getElementById("input-nama").value = namaClean;
             document.getElementById("input-kode").value = kodeClean;
-            setAppState("LOGIN");
-            errorBox.textContent = "Sesi otomatis gagal dimuat (" + err.message + "). Silakan klik Masuk Portal Latihan.";
-            errorBox.classList.remove("hidden");
+            showLoginError("Terjadi kendala saat menyiapkan tampilan beranda. Silakan klik Masuk Portal Latihan kembali.");
+            switchView("LOGIN");
+            return;
+          }
+
+          switchView("DASHBOARD");
+          startDashboardClock();
+        } catch (err) {
+          console.error("[autoLogin] Error:", err);
+          const namaClean = creds && creds.nama_input ? creds.nama_input : "";
+          const kodeClean = creds && creds.kode_verifikasi ? creds.kode_verifikasi : "";
+
+          if (err && err.isBusinessError) {
+            // Respons server { ok: false }: hapus localStorage dan tampilkan pesan server di LOGIN
+            try {
+              localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
+            } catch (e) {}
+            document.getElementById("input-nama").value = namaClean;
+            document.getElementById("input-kode").value = kodeClean;
+            showLoginError(err.message || "Akun tidak valid atau sudah tidak aktif. Silakan masuk kembali.");
+            switchView("LOGIN");
           } else {
-            errorBox.textContent = err.message || "Gagal masuk. Periksa kembali Nama dan Kode Verifikasi kamu.";
-            errorBox.classList.remove("hidden");
+            // Error jaringan / timeout: pertahankan localStorage, prefill form, tampilkan pesan ramah
+            document.getElementById("input-nama").value = namaClean;
+            document.getElementById("input-kode").value = kodeClean;
+            showLoginError("Koneksi ke server lambat. Silakan klik Masuk Portal Latihan kembali.");
+            switchView("LOGIN");
           }
         }
       }
@@ -1535,15 +1941,13 @@
             action: "login_portal",
             nama_input: portalData.credentials.nama_input,
             kode_verifikasi: portalData.credentials.kode_verifikasi
-          }, { retries: 2 });
+          }, { retries: 2, timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS });
 
           applyLoginResponse(resp, portalData.credentials);
+          renderDashboard();
           hideLoading();
-          if (appState === "DASHBOARD") {
-            renderDashboard();
-          } else {
-            renderDashboard();
-            setAppState("DASHBOARD");
+          if (appState !== "DASHBOARD") {
+            switchView("DASHBOARD");
           }
           showToast("Data portal berhasil diperbarui!", "success");
         } catch (err) {
@@ -1575,8 +1979,8 @@
         }
         document.getElementById("input-nama").value = "";
         document.getElementById("input-kode").value = "";
-        document.getElementById("login-error-box").classList.add("hidden");
-        setAppState("LOGIN");
+        showLoginError("");
+        switchView("LOGIN");
         showToast("Berhasil keluar akun.", "info");
       }
 
@@ -1628,7 +2032,6 @@
           }
         });
 
-        // Cek juga riwayat yang mungkin tidak ada di daftar_minggu aktif
         Object.keys(historyMap).forEach(function (mId) {
           const existsInList = missions.some(function (m) { return m.mission_id === mId; });
           if (!existsInList) {
@@ -1642,7 +2045,8 @@
         });
 
         const displayTotalStreak = profil.total_poin_streak != null ? Number(profil.total_poin_streak) : totalStreakFromHistory;
-        const displayApiStreak = profil.api_streak != null ? Number(profil.api_streak) : ontimeCount;
+        const displayApiStreak = profil.api_streak != null ? Number(profil.api_streak) :
+                                 (profil.total_api_ontime != null ? Number(profil.total_api_ontime) : ontimeCount);
         const avgAcc = completedCount > 0 ? Math.round(sumAccPct / completedCount) : 0;
 
         document.getElementById("stat-total-streak").textContent = displayTotalStreak + " Poin";
@@ -1753,7 +2157,6 @@
           return;
         }
 
-        // Kelompokkan per week_id
         const weekGroupsMap = new Map();
         missions.forEach(function (m) {
           if (!weekGroupsMap.has(m.week_id)) {
@@ -1767,7 +2170,6 @@
           weekGroupsMap.get(m.week_id).missions.push(m);
         });
 
-        // Urutkan minggu terbaru di paling atas (week_num descending)
         const sortedWeeks = Array.from(weekGroupsMap.values()).sort(function (a, b) {
           return b.week_num - a.week_num;
         });
@@ -1854,7 +2256,6 @@
                 </button>
               `;
             } else {
-              // LATE / SUSULAN
               cardBorder = "border-amber-200 bg-amber-50/20";
               badgeHtml = `
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-100 text-orange-800 text-[11px] font-bold">
@@ -1920,7 +2321,6 @@
       /* ======================================================================
          10. MESIN ADAPTIF 5 LEVEL (3 + 2 SOAL) & PENGAMBILAN SOAL
       ====================================================================== */
-
       function resolveBankForMission(mission) {
         const banks = window.LATIHAN_BANK || {};
         if (mission.bank_key && banks[mission.bank_key]) {
@@ -1929,7 +2329,6 @@
         const directKey = mission.week_id + "_" + mission.subtes;
         if (banks[directKey]) return banks[directKey];
 
-        // Pencarian fallback case-insensitive berdasarkan week_id & subtes
         const keys = Object.keys(banks);
         for (let i = 0; i < keys.length; i++) {
           const b = banks[keys[i]];
@@ -1942,10 +2341,6 @@
         return null;
       }
 
-      /**
-       * Pengambilan soal tanpa pengulangan + pemilihan varian kembar A/B.
-       * Mengembalikan array objek { item, variantKey }.
-       */
       function pickQuestions(bank, level, count, excludeIds) {
         const picked = [];
         const localExcluded = new Set(excludeIds);
@@ -1962,7 +2357,6 @@
             if (!q || !q.item_id) continue;
             if (!allowRepeatForceB && localExcluded.has(q.item_id)) continue;
 
-            // Hindari duplikasi di dalam misi yang sedang berjalan
             const alreadyInPicked = picked.some(function (p) { return p.item.item_id === q.item_id; });
             if (alreadyInPicked) continue;
 
@@ -1979,10 +2373,8 @@
           }
         }
 
-        // 1. Prioritas utama: soal belum dipakai di level target
         pullFromLevel(level, count, false);
 
-        // 2. Fallback 1: level + 1 lalu level - 1, lalu meluas ke level lain (tetap belum dipakai)
         if (picked.length < count) {
           const fallbackOrder = [];
           if (level + 1 <= 5) fallbackOrder.push(level + 1);
@@ -1996,7 +2388,6 @@
           }
         }
 
-        // 3. Fallback terakhir: boleh mengulang soal di level target dengan memaksa varian Set B
         if (picked.length < count) {
           pullFromLevel(level, count - picked.length, true);
         }
@@ -2030,7 +2421,6 @@
           const startLevel = getSubtestLevelFromProfil(portalData.profil, mission.subtes);
           const excludeSet = new Set(portalData.usedItemIds);
 
-          // Blok 1: 3 soal pertama dari startLevel
           const block1 = pickQuestions(bank, startLevel, 3, excludeSet);
           if (block1.length < 3) {
             throw new Error("Jumlah soal pada bank " + mission.subtes + " kurang dari 3 butir untuk memulai Blok 1.");
@@ -2044,8 +2434,8 @@
             block2Level: startLevel,
             finalLevelClient: startLevel,
             excludeIds: excludeSet,
-            queue: block1,          // Awalnya 3 soal; setelah Soal 3 ditambah 2 soal Blok 2
-            logs: [],               // Array hasil tiap soal
+            queue: block1,
+            logs: [],
             currentIndex: 0,
             currentQuestion: null,
             currentVariantKey: "A",
@@ -2066,7 +2456,7 @@
 
           hideLoading();
           document.getElementById("mission-transition-banner").classList.add("hidden");
-          setAppState("MISSION");
+          switchView("MISSION");
           renderMissionQuestion(0);
         } catch (err) {
           hideLoading();
@@ -2126,7 +2516,6 @@
         missionState.currentElapsedSec = 0;
         blurStartMs = null;
 
-        // Update header & bilah progres
         renderHeaderRight();
         renderMissionStepBar();
 
@@ -2137,7 +2526,6 @@
         document.getElementById("question-target-val").textContent = "Target: " + formatMmSs(tSoft);
         updateStopwatchUI(0, tSoft);
 
-        // Indikator fokus terganggu
         const blurInd = document.getElementById("question-blur-indicator");
         if (missionState.tabBlurCount > 0) {
           blurInd.classList.remove("hidden");
@@ -2146,7 +2534,6 @@
           blurInd.classList.add("hidden");
         }
 
-        // Layout Split-Screen Persisten untuk Wacana (passage_id)
         const workspace = document.getElementById("mission-workspace");
         const passageCol = document.getElementById("mission-passage-col");
         const questionCol = document.getElementById("mission-question-col");
@@ -2158,7 +2545,6 @@
           passageCol.classList.remove("hidden");
           questionCol.className = "lg:col-span-6 w-full";
 
-          // Hanya render ulang wacana bila passage_id berubah agar posisi scroll tetap persisten!
           if (missionState.activePassageId !== passageId) {
             missionState.activePassageId = passageId;
             document.getElementById("mission-passage-title").textContent = passageObj.title || "Teks Bacaan";
@@ -2174,7 +2560,6 @@
           questionCol.className = "max-w-3xl w-full mx-auto";
         }
 
-        // Badge format soal
         const formatLabels = {
           PG_5: "Pilihan Ganda (Pilih 1 Jawaban)",
           PGK_TABEL: "PG Kompleks Tabel (4 Pernyataan)",
@@ -2184,11 +2569,9 @@
         };
         document.getElementById("question-format-badge").textContent = formatLabels[q.format] || q.format;
 
-        // Pokok soal
         const promptEl = document.getElementById("question-prompt-html");
         promptEl.innerHTML = variant.promptHtml || "";
 
-        // Atribusi sumber + tag varian halus
         document.getElementById("question-source-label").textContent = "Sumber: " + (q.source_label || "Bank Soal Brain Academy");
         const varTag = document.getElementById("question-variant-tag");
         if (q.has_variants) {
@@ -2198,18 +2581,13 @@
           varTag.classList.add("hidden");
         }
 
-        // Reset area pembahasan & tombol
         document.getElementById("instant-feedback-container").classList.add("hidden");
         document.getElementById("feedback-strict-note").classList.add("hidden");
         document.getElementById("question-lock-actions").classList.remove("hidden");
 
-        // Render area interaksi sesuai format SNBT
         renderQuestionInteraction(q, variant);
-
-        // Typeset MathJax pada panel soal
         renderMathJax(questionCol);
 
-        // Mulai Stopwatch 3B + Soft Lock 4 detik
         startQuestionStopwatch(tSoft);
         updateLockButtonState();
       }
@@ -2269,7 +2647,7 @@
           const colCodes = Array.isArray(variant.colCodes) && variant.colCodes.length >= 2 ? variant.colCodes : ["B", "S"];
 
           missionState.currentRenderedRows = displayRows;
-          missionState.currentSelection = {}; // { rowId: colCode }
+          missionState.currentSelection = {};
 
           const tableWrap = document.createElement("div");
           tableWrap.className = "overflow-x-auto rounded-xl border border-slate-200";
@@ -2404,9 +2782,6 @@
         }
       }
 
-      /**
-       * Mengecek apakah jawaban siswa sudah lengkap sesuai format soal.
-       */
       function isCurrentAnswerComplete() {
         if (!missionState || !missionState.currentQuestion) return false;
         const q = missionState.currentQuestion;
@@ -2431,9 +2806,6 @@
         return false;
       }
 
-      /**
-       * Menghasilkan string kanonik jawaban siswa (100% sesuai kontrak).
-       */
       function buildCanonicalAnswer() {
         const q = missionState.currentQuestion;
         const variant = missionState.currentVariantObj;
@@ -2444,7 +2816,6 @@
         }
 
         if (q.format === "PGK_TABEL") {
-          // Kanonik terurut R1..R4 -> misal "1K-2L-3L-4K"
           const originalRows = Array.isArray(variant.rows) ? variant.rows.slice() : [];
           originalRows.sort(function (a, b) {
             const na = Number(String(a.id || "").replace(/\D+/g, "")) || 0;
@@ -2460,7 +2831,6 @@
         }
 
         if (q.format === "PGK_MULTI_2") {
-          // Kanonik terurut berdasarkan ID asli P1..P5 -> misal "P2+P4"
           const chosen = Array.from(sel || []);
           chosen.sort(function (a, b) {
             const na = Number(String(a).replace(/\D+/g, ""));
@@ -2532,9 +2902,6 @@
         }
       }
 
-      /**
-       * Format kunci jawaban menjadi tampilan yang mudah dipahami siswa di banner pembahasan.
-       */
       function formatAnswerDisplayForStudent(q, variant, renderedOpts, canonicalKey) {
         if (q.format === "PG_5") {
           const letters = ["A", "B", "C", "D", "E", "F"];
@@ -2560,10 +2927,6 @@
         return canonicalKey;
       }
 
-      /**
-       * Mengunci jawaban, menghentikan stopwatch, menilai Strict Exact Match,
-       * dan menampilkan pembahasan instan di bawah opsi.
-       */
       function handleLockAnswer() {
         if (!missionState || missionState.isCurrentLocked) return;
         const elapsedSec = Math.round(((Date.now() - missionState.qStartMs) / 1000) * 10) / 10;
@@ -2571,7 +2934,7 @@
 
         missionState.isCurrentLocked = true;
         missionState.currentElapsedSec = elapsedSec;
-        blurStartMs = null; // Jeda pengawasan saat siswa membaca pembahasan instan
+        blurStartMs = null;
 
         if (missionState.timerIntervalId) {
           clearInterval(missionState.timerIntervalId);
@@ -2586,10 +2949,9 @@
         const studentCanonical = buildCanonicalAnswer();
         const correctKey = decodeUtf8Base64(variant.ansB64);
 
-        // STRICT EXACT MATCH (berlaku untuk semua format termasuk ISIAN_ANGKA & ISIAN_KATA)
+        // STRICT EXACT MATCH
         const isCorrect = (studentCanonical === correctKey);
 
-        // Simpan log soal ini
         missionState.logs.push({
           nomor_urut: missionState.currentIndex + 1,
           item_id: q.item_id,
@@ -2609,12 +2971,10 @@
         renderMissionStepBar();
         lockInteractionVisuals(q, variant, studentCanonical, correctKey, isCorrect);
 
-        // Sembunyikan tombol kunci, tampilkan pembahasan instan
         document.getElementById("question-lock-actions").classList.add("hidden");
         const feedbackContainer = document.getElementById("instant-feedback-container");
         feedbackContainer.classList.remove("hidden");
 
-        // Banner BENAR / KURANG TEPAT + Kunci + Status Tempo
         const banner = document.getElementById("feedback-banner");
         const niceKey = formatAnswerDisplayForStudent(q, variant, missionState.currentRenderedOptions, correctKey);
         const isSlow = elapsedSec > 1.25 * tSoft;
@@ -2652,7 +3012,6 @@
           `;
         }
 
-        // Cek khusus Isian Singkat yang salah tapi konsepnya sama bila di-.trim().toLowerCase()
         const strictNoteEl = document.getElementById("feedback-strict-note");
         if (!isCorrect &&
             (q.format === "ISIAN_ANGKA" || q.format === "ISIAN_KATA") &&
@@ -2662,13 +3021,11 @@
           strictNoteEl.classList.add("hidden");
         }
 
-        // Render pembahasan HTML dari Base64
         const expEl = document.getElementById("feedback-explanation-html");
         const decodedExp = decodeUtf8Base64(variant.expB64);
         expEl.innerHTML = decodedExp || "<p>Pembahasan singkat tersedia sesuai konsep materi di atas.</p>";
         renderMathJax(expEl);
 
-        // Label tombol lanjut
         const nextLabel = document.getElementById("btn-next-question-label");
         if (missionState.currentIndex === 4) {
           nextLabel.textContent = "Selesaikan Misi & Simpan Poin →";
@@ -2676,7 +3033,6 @@
           nextLabel.textContent = "Lanjut ke Soal Berikutnya →";
         }
 
-        // Scroll halus ke banner pembahasan
         banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
@@ -2761,7 +3117,6 @@
       function handleNextQuestion() {
         if (!missionState || !missionState.isCurrentLocked) return;
 
-        // Transisi tepat setelah Soal 3 selesai (index === 2)
         if (missionState.currentIndex === 2) {
           const b1Logs = missionState.logs.slice(0, 3);
           const b1Correct = b1Logs.filter(function (l) { return l.is_correct; }).length;
@@ -2792,14 +3147,12 @@
 
           missionState.block2Level = block2Level;
 
-          // Tarik 2 soal baru untuk Blok 2
           const block2 = pickQuestions(missionState.bank, block2Level, 2, missionState.excludeIds);
           block2.forEach(function (entry) {
             missionState.excludeIds.add(entry.item.item_id);
             missionState.queue.push(entry);
           });
 
-          // Tampilkan banner transisi
           const bannerEl = document.getElementById("mission-transition-banner");
           bannerEl.className = `rounded-2xl border px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-3 shadow-xs ${bannerClass}`;
           document.getElementById("mission-transition-icon").innerHTML = bannerIcon;
@@ -2810,13 +3163,11 @@
           return;
         }
 
-        // Masih dalam soal 1->2 atau 4->5
         if (missionState.currentIndex < 4) {
           renderMissionQuestion(missionState.currentIndex + 1);
           return;
         }
 
-        // Soal 5 selesai -> Evaluasi Level Akhir & Submit Misi
         finishAndSubmitMission();
       }
 
@@ -2838,7 +3189,6 @@
           finalLevel = Math.max(1, block2Level - 1);
         }
 
-        // Guardrail Integritas: tahan kenaikan level bila blur >= 3 atau rapidWrong >= 2
         if (missionState.tabBlurCount >= 3 || rapidWrongCount >= 2) {
           finalLevel = Math.min(finalLevel, startLevel);
         }
@@ -2909,28 +3259,30 @@
         try {
           const resp = await postToGas(payload, {
             useJitter: true,
-            retries: 3
+            retries: 3,
+            timeoutMs: 20000
           });
 
           try {
             localStorage.removeItem(PORTAL_CONFIG.STORAGE_PENDING_SUBMIT_KEY);
           } catch (e) {}
 
-          // Ambil hasil tervalidasi dari server (dengan fallback rapi jika field berbeda)
           const totalCorrect = resp.total_correct != null ? Number(resp.total_correct) :
+                               resp.benar != null ? Number(resp.benar) :
                                resp.jumlah_benar != null ? Number(resp.jumlah_benar) : evalRes.totalCorrect;
           const totalSoal = Number(resp.total_soal) || 5;
-          const accuracyPct = resp.skor_akurasi != null && Number(resp.skor_akurasi) > 5
-            ? Math.round(Number(resp.skor_akurasi))
-            : Math.round((totalCorrect / totalSoal) * 100);
-          const poinStreak = resp.poin_streak != null ? Number(resp.poin_streak) :
+          const accuracyPct = resp.akurasi_persen != null ? Math.round(Number(resp.akurasi_persen)) :
+                              (resp.skor_akurasi != null && Number(resp.skor_akurasi) > 5
+                                ? Math.round(Number(resp.skor_akurasi))
+                                : Math.round((totalCorrect / totalSoal) * 100));
+          const poinStreak = resp.poin_streak_final != null ? Number(resp.poin_streak_final) :
+                             resp.poin_streak != null ? Number(resp.poin_streak) :
                              resp.streak_points != null ? Number(resp.streak_points) : 0;
           const endLevel = Number(resp.end_level || resp.level_akhir || resp.end_level_server || payload.end_level_client);
-          const statusWaktu = String(resp.status_waktu || resp.timing_status || (poinStreak >= 25 ? "ON_TIME" : "SUSULAN")).toUpperCase();
-          const isOntime = resp.is_ontime === true || statusWaktu === "ON_TIME" || statusWaktu === "ONTIME";
+          const statusWaktu = String(resp.status_ketepatan || resp.status_waktu || resp.timing_status || (poinStreak >= 25 ? "ON_TIME" : "SUSULAN")).toUpperCase();
+          const isOntime = resp.is_ontime === true || Number(resp.api_ontime) === 1 || statusWaktu === "ON_TIME" || statusWaktu === "ONTIME";
           const penaltyMessage = resp.penalty_message || resp.catatan_penalti || resp.note || "";
 
-          // Perbarui state lokal portalData
           const savedHistory = {
             mission_id: mission.mission_id,
             week_id: mission.week_id,
@@ -2966,10 +3318,10 @@
             if (l.item_id) portalData.usedItemIds.add(l.item_id);
           });
 
-          // Update profil lokal
           if (portalData.profil) {
             const subLower = mission.subtes.toLowerCase();
             portalData.profil["level_" + subLower] = endLevel;
+            portalData.profil["lvl_" + mission.subtes] = endLevel;
             if (portalData.profil.levels) {
               portalData.profil.levels[mission.subtes] = endLevel;
             }
@@ -2993,7 +3345,8 @@
 
           hideLoading();
           renderMissionResultScreen();
-          setAppState("MISSION_RESULT");
+          switchView("MISSION_RESULT");
+          triggerResultCelebration(savedHistory);
           showToast("Misi selesai! Poin Streak berhasil disimpan.", "success");
         } catch (err) {
           hideLoading();
@@ -3023,8 +3376,33 @@
           };
 
           renderMissionResultScreen();
-          setAppState("MISSION_RESULT");
+          switchView("MISSION_RESULT");
           showToast("Koneksi terputus saat menyimpan. Kamu bisa klik Kirim Ulang.", "error");
+        }
+      }
+
+      function triggerResultCelebration(historyObj) {
+        if (!historyObj) return;
+        const pts = Number(historyObj.poin_streak) || 0;
+        const leveledUp = Number(historyObj.end_level) > Number(historyObj.start_level);
+
+        // Re-trigger animasi pop kartu Poin Streak
+        const streakCard = document.getElementById("res-streak-card");
+        if (streakCard) {
+          streakCard.classList.remove("animate-streak-pop");
+          void streakCard.offsetWidth;
+          streakCard.classList.add("animate-streak-pop");
+        }
+
+        // Hanya nyalakan fireworks jika poin_streak_final > 0
+        if (pts <= 0) {
+          stopStreakFireworks();
+          return;
+        }
+        if (pts >= 25 || leveledUp) {
+          launchStreakFireworks("HIGH");
+        } else {
+          launchStreakFireworks("SOFT");
         }
       }
 
@@ -3051,6 +3429,13 @@
         document.getElementById("res-accuracy-score").textContent = `${h.total_correct}/${h.total_soal}`;
         document.getElementById("res-accuracy-pct").textContent = `${h.accuracy_pct}% Akurasi`;
         document.getElementById("res-streak-earned").textContent = `+${h.poin_streak}`;
+
+        const fireIcon = document.getElementById("res-streak-fire");
+        if (fireIcon) {
+          if (h.poin_streak > 0) fireIcon.classList.remove("hidden");
+          else fireIcon.classList.add("hidden");
+        }
+
         document.getElementById("res-streak-status").textContent = h.is_ontime ? "On-Time Tepat Waktu" : "Susulan";
         document.getElementById("res-level-move").textContent = `L${h.start_level} → L${h.end_level}`;
 
@@ -3059,7 +3444,6 @@
         else if (h.end_level < h.start_level) lvlNote = "Penguatan Fondasi";
         document.getElementById("res-level-note").textContent = lvlNote;
 
-        // Pesan penalti halus
         const penBox = document.getElementById("res-penalty-box");
         let penText = lastMissionResult.penaltyMessage;
         if (!penText && h.tab_blur_count >= 2) {
@@ -3072,7 +3456,6 @@
           penBox.classList.add("hidden");
         }
 
-        // Kotak retry bila submit gagal
         const retryBox = document.getElementById("res-retry-box");
         if (lastMissionResult.submitFailed) {
           document.getElementById("res-retry-msg").textContent =
@@ -3098,7 +3481,6 @@
       function handleLeaveFocus() {
         if (!isMonitoringActive()) return;
         const now = Date.now();
-        // Debounce 1000ms agar blur + visibilitychange bersamaan tidak tercatat ganda
         if (blurStartMs !== null || (now - lastLeaveEventMs) < 1000) return;
         blurStartMs = now;
         lastLeaveEventMs = now;
@@ -3116,7 +3498,6 @@
           missionState.tabBlurCount += 1;
           missionState.tabBlurTotalSec = Math.round((missionState.tabBlurTotalSec + awaySec) * 10) / 10;
 
-          // Update indikator kecil pada kartu soal
           const blurInd = document.getElementById("question-blur-indicator");
           const blurCnt = document.getElementById("question-blur-count");
           if (blurInd && blurCnt) {
@@ -3124,7 +3505,6 @@
             blurCnt.textContent = String(missionState.tabBlurCount);
           }
 
-          // Tampilkan modal peringatan PADA SETIAP KEJADIAN (TANPA AUTO-TERMINATE)
           const count = missionState.tabBlurCount;
           let msg = "";
           if (count === 1) {
@@ -3142,7 +3522,6 @@
       }
 
       function initProctoringListeners() {
-        // visibilitychange aktif di SEMUA perangkat (termasuk iOS/iPadOS)
         document.addEventListener("visibilitychange", function () {
           if (document.hidden) {
             handleLeaveFocus();
@@ -3151,7 +3530,7 @@
           }
         });
 
-        // window.blur & window.focus HANYA didengarkan jika BUKAN iOS/iPadOS
+        // window.blur & window.focus HANYA aktif jika BUKAN iOS / iPadOS
         if (!isIOSOrIPadOS()) {
           window.addEventListener("blur", function () {
             handleLeaveFocus();
@@ -3236,7 +3615,7 @@
 
           hideLoading();
           renderReviewScreen();
-          setAppState("REVIEW");
+          switchView("REVIEW");
         } catch (err) {
           hideLoading();
           await showDialogModal({
@@ -3258,7 +3637,6 @@
         document.getElementById("review-summary").textContent =
           `Akurasi ${h.total_correct}/${h.total_soal} (${h.accuracy_pct}%) • +${h.poin_streak} Poin Streak • Level L${h.start_level} → L${h.end_level}`;
 
-        // Update tombol filter
         const btnAll = document.getElementById("review-filter-all");
         const btnWrong = document.getElementById("review-filter-wrong");
         const wrongCount = items.filter(function (it) { return !it.isCorrect; }).length;
@@ -3321,7 +3699,6 @@
             </div>
           ` : "";
 
-          // Render opsi/tabel ringkas untuk Review
           let optionsReviewHtml = "";
           if (q.format === "PG_5") {
             const letters = ["A", "B", "C", "D", "E", "F"];
@@ -3413,7 +3790,6 @@
               `;
             }).join("") + `</div>`;
           } else {
-            // ISIAN_ANGKA / ISIAN_KATA
             optionsReviewHtml = `
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <div class="p-3.5 rounded-xl border ${entry.isCorrect ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50"}">
@@ -3505,35 +3881,33 @@
       }
 
       /* ======================================================================
-         17. EVENT BINDINGS & BOOTSTRAP APLIKASI
+         17. EVENT BINDINGS & INIT PORTAL (ANTI-BLANK SCREEN)
       ====================================================================== */
       function bindEvents() {
-        // Form Login
         document.getElementById("login-form").addEventListener("submit", function (e) {
           e.preventDefault();
           const nama = document.getElementById("input-nama").value;
           const kode = document.getElementById("input-kode").value;
-          performLogin(nama, kode, false);
+          performManualLogin(nama, kode);
         });
 
-        // Tombol Kunci Jawaban & Lanjut Soal
         document.getElementById("btn-lock-answer").addEventListener("click", handleLockAnswer);
         document.getElementById("btn-next-question").addEventListener("click", handleNextQuestion);
 
-        // Tutup Modal Peringatan Fokus
         document.getElementById("btn-close-blur-modal").addEventListener("click", function () {
           document.getElementById("modal-blur-warning").classList.add("hidden");
         });
 
-        // Layar Result
         document.getElementById("btn-result-review").addEventListener("click", function () {
+          stopStreakFireworks();
           if (lastMissionResult) {
             openReviewMode(lastMissionResult.mission, lastMissionResult.history);
           }
         });
         document.getElementById("btn-result-dashboard").addEventListener("click", function () {
+          stopStreakFireworks();
           renderDashboard();
-          setAppState("DASHBOARD");
+          switchView("DASHBOARD");
         });
         document.getElementById("btn-retry-submit").addEventListener("click", function () {
           if (lastSubmitPayload && lastMissionResult && missionState) {
@@ -3542,7 +3916,6 @@
           }
         });
 
-        // Layar Review
         document.getElementById("review-filter-all").addEventListener("click", function () {
           reviewState.filterMode = "ALL";
           renderReviewScreen();
@@ -3553,36 +3926,35 @@
         });
         document.getElementById("btn-review-back").addEventListener("click", function () {
           renderDashboard();
-          setAppState("DASHBOARD");
+          switchView("DASHBOARD");
         });
       }
 
-      function bootstrapPortal() {
-        initProctoringListeners();
-        initReviewProtectionListeners();
-        bindEvents();
-
-        // Cek apakah kredensial tersimpan di localStorage untuk auto-login
-        let savedCreds = null;
+      function initPortal() {
         try {
-          const raw = localStorage.getItem(PORTAL_CONFIG.STORAGE_USER_KEY);
-          if (raw) savedCreds = JSON.parse(raw);
-        } catch (e) {}
+          initProctoringListeners();
+          initReviewProtectionListeners();
+          bindEvents();
 
-        if (savedCreds && savedCreds.nama_input && savedCreds.kode_verifikasi) {url
-          document.getElementById("input-nama").value = savedCreds.nama_input;
-          document.getElementById("input-kode").value = savedCreds.kode_verifikasi;
-          performLogin(savedCreds.nama_input, savedCreds.kode_verifikasi, true);
-        } else {
-          setAppState("LOGIN");
+          const savedCreds = readStoredCredentials();
+          if (savedCreds) {
+            document.getElementById("input-nama").value = savedCreds.nama_input;
+            document.getElementById("input-kode").value = savedCreds.kode_verifikasi;
+            autoLogin(savedCreds);
+          } else {
+            switchView("LOGIN");
+          }
+        } catch (err) {
+          console.error("[initPortal] Fatal error:", err);
+          showLoginError("Terjadi kendala inisialisasi halaman. Silakan masuk kembali.");
+          switchView("LOGIN");
         }
       }
 
-      // Jalankan saat DOM siap
       if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", bootstrapPortal);
+        document.addEventListener("DOMContentLoaded", initPortal);
       } else {
-        bootstrapPortal();
+        initPortal();
       }
     })();
   </script>
