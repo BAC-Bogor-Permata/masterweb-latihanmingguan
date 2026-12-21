@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Portal Latihan Adaptif SNBT 2027 • Brain Academy Bogor Permata</title>
+  <title>Latihan Mingguan SNBT • Brain Academy Bogor Permata</title>
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -245,10 +245,10 @@
         <div class="h-7 w-px bg-slate-200 hidden sm:block"></div>
         <div class="min-w-0">
           <p class="text-xs sm:text-sm font-bold text-slate-800 truncate leading-tight">
-            Brain Academy Bogor - Permata <span class="text-blue-600 mx-0.5">&bull;</span> Latihan Mingguan
+            BAC Bogor - Permata <span class="text-blue-600 mx-0.5">&bull;</span> Portal Latihan Adaptif SNBT 2027
           </p>
           <p id="header-subtitle" class="text-[11px] text-slate-500 hidden sm:block truncate">
-            Latihan Mingguan 5 Level &bull; Road to SNBT 2027
+            Latihan Mandiri 5 Level &bull; Road to SNBT 2027
           </p>
         </div>
       </div>
@@ -289,9 +289,9 @@
               <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
               Road to SNBT 2027
             </div>
-            <h1 class="text-2xl font-extrabold tracking-tight leading-snug">New Version Latihan Mingguan</h1>
+            <h1 class="text-2xl font-extrabold tracking-tight leading-snug">Portal Latihan Adaptif 5 Level</h1>
             <p class="text-blue-100 text-sm mt-1.5 leading-relaxed">
-              Semangat terus ya Brainies! PTN impian masih bisa diusahakan asal kita mau berusaha.
+              Masuk dengan Nama Lengkap dan Kode Verifikasi akun siswa Brain Academy Bogor Permata.
             </p>
           </div>
 
@@ -335,7 +335,7 @@
               type="submit"
               class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
             >
-              <span>Masuk Website Latihan Mingguan</span>
+              <span>Masuk Portal Latihan</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
               </svg>
@@ -345,7 +345,7 @@
             <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-4 py-3 flex items-start gap-2.5">
               <span class="text-amber-500 text-base leading-none mt-0.5">&#10024;</span>
               <p class="text-xs text-amber-900 leading-relaxed font-medium">
-                Poin Streak penuh (+25) diberikan pada siswa yang mengerjakan tepat waktu, fokus di halaman latihan, dan jujur.
+                Poin Streak penuh (+25) diberikan untuk pengerjaan tepat waktu, fokus di halaman latihan, dan sungguh-sungguh.
               </p>
             </div>
           </form>
@@ -354,17 +354,17 @@
     </section>
 
     <!-- ====================================================================
-         STATE 2: DASHBOARD SISWA
+         STATE 2: DASHBOARD BERANDA SISWA
     ===================================================================== -->
     <section id="view-dashboard" class="hidden space-y-6">
       <!-- Banner Sapaan & Prinsip Integritas -->
       <div class="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 rounded-2xl p-5 sm:p-6 text-white shadow-md">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <p class="text-blue-100 text-xs font-semibold uppercase tracking-wider">New Version Latihan Mingguan</p>
+            <p class="text-blue-100 text-xs font-semibold uppercase tracking-wider">Beranda Latihan Mandiri</p>
             <h1 id="dash-greeting" class="text-xl sm:text-2xl font-extrabold mt-1">Halo, Siswa!</h1>
             <p class="text-blue-100/95 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
-              Poin Streak penuh (+25) diberikan pada siswa yang mengerjakan tepat waktu, fokus di halaman latihan, dan jujur.
+              Poin Streak penuh (+25) diberikan untuk pengerjaan tepat waktu, fokus di halaman latihan, dan sungguh-sungguh.
             </p>
           </div>
           <div class="flex items-center gap-2.5 bg-white/15 backdrop-blur rounded-xl px-4 py-2.5 self-start md:self-center">
@@ -464,7 +464,7 @@
       <div class="space-y-5">
         <div class="flex items-center justify-between">
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Daftar Misi Mingguan</h2>
-          <span class="text-xs text-slate-500 font-medium">Mendukung pengerjaan susulan</span>
+          <span class="text-xs text-slate-500 font-medium">Mendukung pengerjaan susulan lintas minggu</span>
         </div>
         <div id="weeks-container" class="space-y-6">
           <!-- Diisi dinamis oleh JS (minggu terbaru di paling atas) -->
@@ -1578,12 +1578,11 @@
         );
 
         const statusWaktu = String(rec.status_ketepatan || rec.status_waktu || rec.timing_status || "").toUpperCase();
-        const isOntime = rec.is_ontime === true ||
-                         Number(rec.api_ontime) === 1 ||
-                         statusWaktu === "ON_TIME" ||
-                         statusWaktu === "ONTIME" ||
-                         statusWaktu === "TEPAT_WAKTU" ||
-                         streakPoints >= 25;
+        const hasApiOntime = rec.api_ontime !== undefined && rec.api_ontime !== null && rec.api_ontime !== "";
+        const apiOntime = hasApiOntime
+          ? (Number(rec.api_ontime) || 0)
+          : ((rec.is_ontime === true || statusWaktu === "ON_TIME" || statusWaktu === "ONTIME" || statusWaktu === "TEPAT_WAKTU") && streakPoints > 0 ? 1 : 0);
+        const isOntime = apiOntime >= 1;
 
         return {
           raw: rec,
@@ -1594,8 +1593,10 @@
           total_soal: totalSoal,
           accuracy_pct: totalSoal > 0 ? Math.round(((isNaN(correctCount) ? 0 : correctCount) / totalSoal) * 100) : 0,
           poin_streak: isNaN(streakPoints) ? 0 : streakPoints,
+          api_ontime: apiOntime,
           is_ontime: isOntime,
           status_waktu: statusWaktu || (isOntime ? "ON_TIME" : "SUSULAN"),
+          flag_integritas: String(rec.flag_integritas || ""),
           start_level: Number(rec.start_level || rec.level_awal || 2),
           end_level: Number(rec.end_level || rec.level_akhir || rec.end_level_server || rec.start_level || 2),
           tab_blur_count: Number(rec.tab_blur_count || 0),
@@ -2080,12 +2081,17 @@
 
             if (hist) {
               clickable = true;
-              if (hist.is_ontime) {
+              const isCleanOntime = Number(hist.api_ontime) >= 1;
+              if (isCleanOntime) {
                 boxClass = "bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs cursor-pointer";
                 statusTooltip = "Tuntas On-Time (+" + hist.poin_streak + " Poin) • Akurasi " + hist.total_correct + "/" + hist.total_soal + " • Klik untuk Review";
               } else {
                 boxClass = "bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-xs cursor-pointer";
-                statusTooltip = "Tuntas Susulan (+" + hist.poin_streak + " Poin) • Akurasi " + hist.total_correct + "/" + hist.total_soal + " • Klik untuk Review";
+                const isPenalizedOntime = (hist.status_waktu === "ON_TIME" || hist.status_waktu === "ONTIME") && hist.poin_streak === 0;
+                const statusLabel = isPenalizedOntime
+                  ? "Tuntas On-Time (Penalti +0 Poin)"
+                  : "Tuntas Susulan (+" + hist.poin_streak + " Poin)";
+                statusTooltip = statusLabel + " • Akurasi " + hist.total_correct + "/" + hist.total_soal + " • Klik untuk Review";
               }
             } else if (sched.state === "ONTIME" || sched.state === "LATE") {
               clickable = true;
@@ -3280,7 +3286,11 @@
                              resp.streak_points != null ? Number(resp.streak_points) : 0;
           const endLevel = Number(resp.end_level || resp.level_akhir || resp.end_level_server || payload.end_level_client);
           const statusWaktu = String(resp.status_ketepatan || resp.status_waktu || resp.timing_status || (poinStreak >= 25 ? "ON_TIME" : "SUSULAN")).toUpperCase();
-          const isOntime = resp.is_ontime === true || Number(resp.api_ontime) === 1 || statusWaktu === "ON_TIME" || statusWaktu === "ONTIME";
+          const hasRespApi = resp.api_ontime !== undefined && resp.api_ontime !== null && resp.api_ontime !== "";
+          const apiOntime = hasRespApi
+            ? (Number(resp.api_ontime) || 0)
+            : ((resp.is_ontime === true || statusWaktu === "ON_TIME" || statusWaktu === "ONTIME") && poinStreak > 0 ? 1 : 0);
+          const isOntime = apiOntime >= 1;
           const penaltyMessage = resp.penalty_message || resp.catatan_penalti || resp.note || "";
 
           const savedHistory = {
@@ -3291,8 +3301,10 @@
             total_soal: totalSoal,
             accuracy_pct: accuracyPct,
             poin_streak: poinStreak,
+            api_ontime: apiOntime,
             is_ontime: isOntime,
             status_waktu: statusWaktu,
+            flag_integritas: String(resp.flag_integritas || ""),
             start_level: payload.start_level,
             end_level: endLevel,
             tab_blur_count: payload.tab_blur_count,
@@ -3359,8 +3371,10 @@
             total_soal: 5,
             accuracy_pct: Math.round((evalRes.totalCorrect / 5) * 100),
             poin_streak: sched.points,
+            api_ontime: sched.state === "ONTIME" ? 1 : 0,
             is_ontime: sched.state === "ONTIME",
             status_waktu: sched.state,
+            flag_integritas: "",
             start_level: payload.start_level,
             end_level: payload.end_level_client,
             tab_blur_count: payload.tab_blur_count,
@@ -3436,7 +3450,13 @@
           else fireIcon.classList.add("hidden");
         }
 
-        document.getElementById("res-streak-status").textContent = h.is_ontime ? "On-Time Tepat Waktu" : "Susulan";
+        let streakStatusText = "Susulan";
+        if (Number(h.api_ontime) >= 1) {
+          streakStatusText = "On-Time Tepat Waktu";
+        } else if ((h.status_waktu === "ON_TIME" || h.status_waktu === "ONTIME") && Number(h.poin_streak) === 0) {
+          streakStatusText = "On-Time (Penalti Integritas)";
+        }
+        document.getElementById("res-streak-status").textContent = streakStatusText;
         document.getElementById("res-level-move").textContent = `L${h.start_level} → L${h.end_level}`;
 
         let lvlNote = "Level Stabil";
