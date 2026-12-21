@@ -693,6 +693,12 @@
          STATE 3: MISSION (MENGERJAKAN 5 SOAL ADAPTIF)
     ===================================================================== -->
     <section id="view-mission" class="hidden space-y-4">
+      <!-- Badge Informatif Auto-Resume Draft -->
+      <div id="mission-resume-badge" class="hidden rounded-xl bg-blue-50 border border-blue-200 px-4 py-2.5 text-xs font-bold text-blue-800 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+        <span>Progres sebelumnya dilanjutkan otomatis</span>
+      </div>
+
       <!-- Banner Transisi Blok 1 -> Blok 2 -->
       <div id="mission-transition-banner" class="hidden rounded-2xl border px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-3 shadow-xs">
         <div class="flex items-center gap-2.5">
@@ -918,6 +924,12 @@
     <section id="view-archive-quiz" class="hidden space-y-4">
       <!-- Panel Pengerjaan Soal Arsip -->
       <div id="archive-quiz-active-panel" class="space-y-4">
+        <!-- Badge Informatif Auto-Resume Draft Arsip -->
+        <div id="aq-resume-badge" class="hidden rounded-xl bg-blue-50 border border-blue-200 px-4 py-2.5 text-xs font-bold text-blue-800 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+          <span>Progres sebelumnya dilanjutkan otomatis</span>
+        </div>
+
         <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="space-y-0.5 min-w-0">
@@ -1223,7 +1235,9 @@
         TAB_BLUR_MIN_SEC: 3,
         FETCH_TIMEOUT_MS: 15000,
         STORAGE_USER_KEY: "BA_LATIHAN5L_USER_V1",
-        STORAGE_PENDING_SUBMIT_KEY: "BA_LATIHAN5L_PENDING_SUBMIT_V1"
+        STORAGE_PENDING_SUBMIT_KEY: "BA_LATIHAN5L_PENDING_SUBMIT_V1",
+        DRAFT_MISSION_PREFIX: "BA_DRAFT_MISSION_V1::",
+        DRAFT_ARSIP_PREFIX: "BA_DRAFT_ARSIP_V1::"
       };
 
       const SUBTEST_ORDER = ["PU", "PPU", "PBM", "PK", "LBI", "LBE", "PM"];
@@ -1257,7 +1271,7 @@
       let appState = "BOOT"; // BOOT | LOGIN | DASHBOARD | MISSION | MISSION_RESULT | REVIEW | ARCHIVE_QUIZ | ARCHIVE_REVIEW
 
       const portalData = {
-        credentials: null,       // { nama_input, kode_verifikasi }
+        credentials: null,       // { nama_input, kode_verifikasi, pin_input }
         profil: null,            // Data profil siswa & level 7 subtes
         daftarMinggu: [],        // Array misi dinamis dari Tab Daftar_Minggu
         riwayatMisiMap: {},      // Map mission_id -> riwayat objek
@@ -1322,12 +1336,130 @@
       };
 
       /* ======================================================================
+         2B. HELPER AUTO-SAVE & RESUME PROGRES KUIS (localStorage)
+      ====================================================================== */
+      function getActiveKodeVerifikasi() {
+        const kode = (portalData.credentials && portalData.credentials.kode_verifikasi) ||
+                     (portalData.profil && portalData.profil.kode_verifikasi) || "";
+        return String(kode).trim().toUpperCase();
+      }
+
+      function getMissionDraftKey(missionId) {
+        const kode = getActiveKodeVerifikasi();
+        const mId = String(missionId || "").trim();
+        if (!kode || !mId) return "";
+        return PORTAL_CONFIG.DRAFT_MISSION_PREFIX + kode + "::" + mId;
+      }
+
+      function getArsipDraftKey(kodeArsip) {
+        const kode = getActiveKodeVerifikasi();
+        const kArs = String(kodeArsip || "").trim();
+        if (!kode || !kArs) return "";
+        return PORTAL_CONFIG.DRAFT_ARSIP_PREFIX + kode + "::" + kArs;
+      }
+
+      function loadMissionDraft(missionId) {
+        const key = getMissionDraftKey(missionId);
+        if (!key) return null;
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.queueRefs) || parsed.queueRefs.length < 3) {
+            return null;
+          }
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveMissionDraft() {
+        if (!missionState || !missionState.mission) return;
+        const key = getMissionDraftKey(missionState.mission.mission_id);
+        if (!key) return;
+        try {
+          const draft = {
+            version: 1,
+            mission_id: missionState.mission.mission_id,
+            startLevel: missionState.startLevel,
+            block2Level: missionState.block2Level,
+            queueRefs: (missionState.queue || []).map(function (entry) {
+              return {
+                item_id: entry.item ? entry.item.item_id : "",
+                variantKey: entry.variantKey || "A"
+              };
+            }),
+            currentIndex: missionState.currentIndex,
+            logs: missionState.logs || [],
+            elapsedTotalSec: Math.max(0, Math.round(((Date.now() - missionState.missionStartMs) / 1000) * 10) / 10),
+            qStartMs: missionState.qStartMs,
+            currentElapsedSec: missionState.currentElapsedSec || 0,
+            isCurrentLocked: !!missionState.isCurrentLocked,
+            tabBlurCount: missionState.tabBlurCount || 0,
+            tabBlurTotalSec: missionState.tabBlurTotalSec || 0,
+            transitionBanner: missionState.transitionBanner || null,
+            savedAtMs: Date.now()
+          };
+          localStorage.setItem(key, JSON.stringify(draft));
+        } catch (e) {}
+      }
+
+      function clearMissionDraft(missionId) {
+        const key = getMissionDraftKey(missionId);
+        if (!key) return;
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {}
+      }
+
+      function loadArsipDraft(kodeArsip) {
+        const key = getArsipDraftKey(kodeArsip);
+        if (!key) return null;
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || typeof parsed.currentIndex !== "number") {
+            return null;
+          }
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveArsipDraft() {
+        if (!archiveQuizState || !archiveQuizState.catalogItem) return;
+        const key = getArsipDraftKey(archiveQuizState.catalogItem.kode_arsip);
+        if (!key) return;
+        try {
+          const draft = {
+            version: 1,
+            kode_arsip: archiveQuizState.catalogItem.kode_arsip,
+            total_soal: (archiveQuizState.items && archiveQuizState.items.length) || 0,
+            currentIndex: archiveQuizState.currentIndex,
+            logs: archiveQuizState.logs || [],
+            elapsedTotalSec: Math.max(0, Math.floor((Date.now() - archiveQuizState.startMs) / 1000)),
+            isLocked: !!archiveQuizState.isLocked,
+            savedAtMs: Date.now()
+          };
+          localStorage.setItem(key, JSON.stringify(draft));
+        } catch (e) {}
+      }
+
+      function clearArsipDraft(kodeArsip) {
+        const key = getArsipDraftKey(kodeArsip);
+        if (!key) return;
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {}
+      }
+
+      /* ======================================================================
          3. UTILITAS UMUM, BASE64 UTF-8, DETEKSI iOS/iPadOS, & WAKTU WIB
       ====================================================================== */
 
-      /**
-       * Decode Base64 yang aman 100% untuk UTF-8 (simbol matematika & Bahasa Indonesia).
-       */
       function decodeUtf8Base64(b64) {
         if (!b64 || typeof b64 !== "string") return "";
         try {
@@ -1350,9 +1482,6 @@
         }
       }
 
-      /**
-       * Helper aman membaca kunci jawaban soal arsip (ansB64 -> fallback correctAnswer).
-       */
       function getArsipAnswer(q) {
         if (!q) return "";
         if (q.ansB64 && typeof q.ansB64 === "string") {
@@ -1362,9 +1491,6 @@
         return q.correctAnswer != null ? String(q.correctAnswer) : "";
       }
 
-      /**
-       * Helper aman membaca HTML pembahasan soal arsip (expB64 -> fallback expHtml).
-       */
       function getArsipExpHtml(q) {
         if (!q) return "";
         if (q.expB64 && typeof q.expB64 === "string") {
@@ -1374,10 +1500,6 @@
         return q.expHtml ? String(q.expHtml) : "";
       }
 
-      /**
-       * Deteksi perangkat iOS / iPadOS (termasuk iPadOS mode desktop Safari).
-       * Di iOS/iPadOS, window.blur DILARANG digunakan sebagai pelanggaran.
-       */
       function isIOSOrIPadOS() {
         try {
           const ua = navigator.userAgent || "";
@@ -1389,9 +1511,6 @@
         }
       }
 
-      /**
-       * Escape HTML untuk teks polos agar aman dari injeksi XSS.
-       */
       function escapeHtml(str) {
         return String(str == null ? "" : str)
           .replace(/&/g, "&amp;")
@@ -1401,17 +1520,10 @@
           .replace(/'/g, "&#39;");
       }
 
-      /**
-       * Mendapatkan timestamp WIB saat ini yang tersinkronisasi dengan jam server.
-       */
       function getServerNowMs() {
         return Date.now() + portalData.serverClockOffsetMs;
       }
 
-      /**
-       * Konversi timestamp (epoch ms / ISO string / "YYYY-MM-DD HH:mm") ke epoch ms.
-       * Jika string tanpa zona waktu, diasumsikan WIB (+07:00).
-       */
       function parseWibTimestampMs(val) {
         if (val == null || val === "") return null;
         if (typeof val === "number" && !isNaN(val)) {
@@ -1436,9 +1548,6 @@
         return isNaN(fallback) ? null : fallback;
       }
 
-      /**
-       * Mendapatkan komponen tanggal/jam dalam zona waktu WIB (UTC+7).
-       */
       function getWibParts(ms) {
         const wibDate = new Date(ms + 7 * 3600 * 1000);
         return {
@@ -1475,9 +1584,6 @@
         return `${pad2(m)}:${pad2(s)}`;
       }
 
-      /**
-       * Fisher-Yates shuffle (tidak memutasi array asal).
-       */
       function shuffleArray(arr) {
         const copy = Array.isArray(arr) ? arr.slice() : [];
         for (let i = copy.length - 1; i > 0; i--) {
@@ -1489,9 +1595,6 @@
         return copy;
       }
 
-      /**
-       * Render MathJax secara aman pada elemen tertentu atau seluruh dokumen.
-       */
       function renderMathJax(targetEl) {
         try {
           if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
@@ -1501,14 +1604,9 @@
             }
             window.MathJax.typesetPromise(targets).catch(function () {});
           }
-        } catch (e) {
-          // Abaikan jika MathJax masih loading
-        }
+        } catch (e) {}
       }
 
-      /**
-       * Memuat file soal mingguan (.js) secara dinamis tepat 1x per filename.
-       */
       function loadScriptOnce(filename) {
         if (!filename || typeof filename !== "string") {
           return Promise.reject(new Error("Nama file soal (.js) tidak tersedia di jadwal server."));
@@ -1647,7 +1745,6 @@
       function launchStreakFireworks(intensity) {
         stopStreakFireworks();
 
-        // Hormati preferensi aksesibilitas prefers-reduced-motion
         try {
           if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             return;
@@ -1707,7 +1804,6 @@
         const now = performance.now();
 
         if (intensity === "HIGH") {
-          // 6 ledakan bertahap tiap 360-440ms di bagian atas-tengah layar (~3.2 detik)
           fireworksState.endTimeMs = now + 3300;
           const bursts = [
             { delay: 40, x: 0.28, y: 0.28, count: 44 },
@@ -1724,7 +1820,6 @@
             fireworksState.timeouts.push(tid);
           });
         } else {
-          // 2 ledakan lembut (~2.0 detik)
           fireworksState.endTimeMs = now + 2100;
           const bursts = [
             { delay: 60, x: 0.35, y: 0.28, count: 32 },
@@ -1797,7 +1892,7 @@
         const timeoutMs = options.timeoutMs != null ? options.timeoutMs : PORTAL_CONFIG.FETCH_TIMEOUT_MS;
 
         if (useJitter) {
-          const jitterMs = 200 + Math.floor(Math.random() * 601); // 200-800ms
+          const jitterMs = 200 + Math.floor(Math.random() * 601);
           await sleep(jitterMs);
         }
 
@@ -1942,10 +2037,6 @@
         };
       }
 
-      /**
-       * Menghitung status jadwal & estimasi Poin Streak (6 tangga: 25 / 20 / 15 / 10 / 5 / 0)
-       * selaras dengan jam server WIB & aturan Code.gs.
-       */
       function evaluateMissionSchedule(mission, nowMs) {
         const openMs = mission.open_at_ms;
         const deadlineMs = mission.ontime_deadline_ms;
@@ -1967,7 +2058,6 @@
           };
         }
 
-        // Jika batas_minggu_ms tersedia, ikuti persis logika 6 tangga Code.gs
         if (batasMingguMs) {
           if (nowMs <= batasMingguMs) {
             let activeMissionNo = mission.mission_no + 1;
@@ -2002,7 +2092,6 @@
           }
         }
 
-        // Fallback berbasis hari keterlambatan WIB
         const pNow = getWibParts(nowMs);
         const pDead = getWibParts(deadlineMs);
         const nowDayUtc = Date.UTC(pNow.year, pNow.month, pNow.day);
@@ -2139,16 +2228,13 @@
           kode_verifikasi: portalData.credentials.kode_verifikasi
         };
 
-        // Sinkronisasi jam server
         const srvMs = parseWibTimestampMs(resp.server_now_ms || resp.server_time_ms || resp.server_now);
         portalData.serverClockOffsetMs = srvMs ? (srvMs - Date.now()) : 0;
 
-        // Normalisasi daftar minggu / misi
         const rawList = Array.isArray(resp.daftar_minggu) ? resp.daftar_minggu :
                         Array.isArray(resp.missions) ? resp.missions : [];
         portalData.daftarMinggu = rawList.map(normalizeMissionItem);
 
-        // Normalisasi riwayat misi
         portalData.riwayatMisiMap = {};
         const rawHistory = resp.riwayat_misi || resp.history || [];
         if (Array.isArray(rawHistory)) {
@@ -2169,7 +2255,11 @@
           });
         }
 
-        // Normalisasi used_item_ids
+        // Bersihkan draft lokal untuk misi yang sudah tercatat tuntas di server
+        Object.keys(portalData.riwayatMisiMap).forEach(function (mId) {
+          clearMissionDraft(mId);
+        });
+
         portalData.usedItemIds = new Set();
         const rawUsed = resp.used_item_ids || [];
         if (Array.isArray(rawUsed)) {
@@ -2184,7 +2274,6 @@
           });
         });
 
-        // Normalisasi katalog & riwayat arsip Juli-Desember (100% Web-Only)
         const rawArsipKatalog = Array.isArray(resp.arsip_katalog) ? resp.arsip_katalog : [];
         portalData.arsipKatalog = rawArsipKatalog
           .map(function (it, idx) {
@@ -2212,7 +2301,11 @@
             : {}
         };
 
-        // Simpan kredensial seragam { nama_input, kode_verifikasi, pin_input } ke localStorage
+        // Bersihkan draft lokal untuk arsip yang sudah tercatat tuntas di server
+        Object.keys(portalData.arsipSiswa.items).forEach(function (kArs) {
+          clearArsipDraft(kArs);
+        });
+
         saveStoredCredentials(
           portalData.credentials.nama_input,
           portalData.credentials.kode_verifikasi,
@@ -2231,19 +2324,16 @@
 
         appState = resolvedState;
 
-        // Matikan fireworks begitu keluar dari layar MISSION_RESULT
         if (resolvedState !== "MISSION_RESULT") {
           stopStreakFireworks();
         }
 
-        // Proteksi anti-copy aktif khusus di Mode Review (New Version & Arsip)
         if (resolvedState === "REVIEW" || resolvedState === "ARCHIVE_REVIEW") {
           document.body.classList.add("review-protected");
         } else {
           document.body.classList.remove("review-protected");
         }
 
-        // Bersihkan timer stopwatch misi bila keluar dari MISSION
         if (resolvedState !== "MISSION" && missionState && missionState.timerIntervalId) {
           clearInterval(missionState.timerIntervalId);
           missionState.timerIntervalId = null;
@@ -2252,13 +2342,11 @@
           blurStartMs = null;
         }
 
-        // Bersihkan timer stopwatch arsip bila keluar dari ARCHIVE_QUIZ
         if (resolvedState !== "ARCHIVE_QUIZ" && archiveQuizState && archiveQuizState.timerIntervalId) {
           clearInterval(archiveQuizState.timerIntervalId);
           archiveQuizState.timerIntervalId = null;
         }
 
-        // Sembunyikan semua view kecuali target yang valid (anti-blank screen)
         Object.keys(VIEW_ID_MAP).forEach(function (k) {
           const el = document.getElementById(VIEW_ID_MAP[k]);
           if (el) {
@@ -2330,7 +2418,6 @@
           return;
         }
 
-        // DASHBOARD, MISSION_RESULT, REVIEW
         const namaSiswa = (portalData.profil && (portalData.profil.nama_siswa || portalData.profil.nama)) ||
                           (portalData.credentials && portalData.credentials.nama_input) || "Siswa";
 
@@ -2563,7 +2650,6 @@
           const kodeClean = creds.kode_verifikasi.trim().toUpperCase();
           const pinClean = typeof creds.pin_input === "string" ? creds.pin_input.trim() : "";
 
-          // Tampilkan #view-boot agar tidak pernah ada layar putih kosong saat auto-login
           switchView("BOOT");
 
           const reqPayload = {
@@ -2608,7 +2694,6 @@
           document.getElementById("input-kode").value = kodeClean;
 
           if (rj.need_setup_pin === true) {
-            // Admin baru mereset PIN atau akun belum pernah setup PIN -> langsung ke Step 2A (anti-blank screen)
             saveStoredCredentials(namaClean, kodeClean, "");
             setLoginStep("SETUP_PIN", {
               nama_input: namaClean,
@@ -2621,7 +2706,6 @@
           }
 
           if (rj.need_pin === true) {
-            // Membutuhkan input PIN / PIN sudah berubah -> langsung ke Step 2B (anti-blank screen)
             saveStoredCredentials(namaClean, kodeClean, "");
             setLoginStep("VERIFY_PIN", {
               nama_input: namaClean,
@@ -2634,7 +2718,6 @@
           }
 
           if (err && err.isBusinessError) {
-            // Respons server { ok: false }: hapus localStorage dan tampilkan pesan server di LOGIN
             try {
               localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
             } catch (e) {}
@@ -2642,7 +2725,6 @@
             showLoginError(err.message || "Akun tidak valid atau sudah tidak aktif. Silakan masuk kembali.");
             switchView("LOGIN");
           } else {
-            // Error jaringan / timeout: pertahankan localStorage, prefill form, tampilkan pesan ramah
             setLoginStep("STEP1");
             showLoginError("Koneksi ke server lambat. Silakan klik Masuk Portal Latihan kembali.");
             switchView("LOGIN");
@@ -2677,12 +2759,13 @@
       async function handleLogout() {
         const confirmed = await showDialogModal({
           title: "Keluar dari Portal Latihan?",
-          message: "Kamu akan kembali ke halaman login. Progres yang sudah selesai tetap tersimpan aman di server.",
+          message: "Kamu akan kembali ke halaman login. Progres yang sudah selesai maupun draf latihan tetap tersimpan aman.",
           okText: "Ya, Keluar Akun",
           cancelText: "Batal"
         });
         if (!confirmed) return;
 
+        // Hanya hapus key sesi login; JANGAN hapus key BA_DRAFT_* agar draf progres siswa tetap aman
         try {
           localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
         } catch (e) {}
@@ -2732,7 +2815,6 @@
         const missions = portalData.daftarMinggu || [];
         const historyMap = portalData.riwayatMisiMap || {};
 
-        // Hitung statistik gamifikasi
         let totalStreakFromHistory = 0;
         let ontimeCount = 0;
         let completedCount = 0;
@@ -2775,10 +2857,8 @@
         document.getElementById("stat-misi-tuntas").textContent = completedCount + " / " + openOrDoneCount;
         document.getElementById("stat-avg-accuracy").textContent = avgAcc + "%";
 
-        // B1. Render Segmen 1 Arsip Juli-Desember 2026 (jika katalog tersedia)
         renderArsipDashboardSection();
 
-        // B2. Render Activity Tracker Grid New Version (urut kronologis)
         const trackerContainer = document.getElementById("activity-tracker-grid");
         trackerContainer.innerHTML = "";
 
@@ -2796,6 +2876,7 @@
           chronoMissions.forEach(function (m) {
             const hist = historyMap[m.mission_id];
             const sched = evaluateMissionSchedule(m, nowMs);
+            const mDraft = !hist ? loadMissionDraft(m.mission_id) : null;
 
             let boxClass = "bg-slate-200 text-slate-500 cursor-not-allowed";
             let statusTooltip = "Belum Buka (" + formatWibDateTimeShort(m.open_at_ms) + ")";
@@ -2819,7 +2900,8 @@
             } else if (sched.state === "ONTIME" || sched.state === "LATE") {
               clickable = true;
               boxClass = "bg-blue-100 hover:bg-blue-200 border-2 border-blue-500 text-blue-800 tracker-active-pulse cursor-pointer";
-              statusTooltip = (sched.state === "ONTIME" ? "Aktif On-Time (+25 Poin)" : "Terbuka Susulan (+" + sched.points + " Poin)") + " • Klik untuk Mulai";
+              const draftTip = mDraft ? (" • Lanjutkan Soal " + Math.min(5, (mDraft.currentIndex || 0) + 1) + "/5") : " • Klik untuk Mulai";
+              statusTooltip = (sched.state === "ONTIME" ? "Aktif On-Time (+25 Poin)" : "Terbuka Susulan (+" + sched.points + " Poin)") + draftTip;
             }
 
             const wrapper = document.createElement("button");
@@ -2850,7 +2932,6 @@
           });
         }
 
-        // C. Render Peta Level Aktif 7 Subtes
         const pillsContainer = document.getElementById("subtest-level-pills");
         pillsContainer.innerHTML = "";
         SUBTEST_ORDER.forEach(function (code) {
@@ -2872,7 +2953,6 @@
           pillsContainer.appendChild(pill);
         });
 
-        // D. Render Daftar Minggu & Kartu Misi (Minggu Terbaru di Paling Atas)
         const weeksContainer = document.getElementById("weeks-container");
         weeksContainer.innerHTML = "";
 
@@ -2929,6 +3009,8 @@
             const hist = historyMap[m.mission_id];
             const sched = evaluateMissionSchedule(m, nowMs);
             const activeSubtestLevel = getSubtestLevelFromProfil(profil, m.subtes);
+            const mDraft = !hist ? loadMissionDraft(m.mission_id) : null;
+            const draftSoalNum = mDraft ? Math.min(5, (mDraft.currentIndex || 0) + 1) : 1;
 
             const jadwalText = m.jadwal_label || (
               m.open_at_ms && m.ontime_deadline_ms
@@ -2978,9 +3060,12 @@
                   <span>&#128293;</span> On-Time (+25 Poin Streak)
                 </div>
               `;
+              const btnLabel = mDraft
+                ? `Lanjutkan Misi (Soal ${draftSoalNum}/5)`
+                : "Mulai Misi (5 Soal)";
               buttonHtml = `
                 <button type="button" data-action="start" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-2">
-                  <span>Mulai Misi (5 Soal)</span>
+                  <span>${escapeHtml(btnLabel)}</span>
                   <span>&rarr;</span>
                 </button>
               `;
@@ -2991,9 +3076,12 @@
                   <span>&#9203;</span> Susulan (+${sched.points} Poin)
                 </div>
               `;
+              const btnLabel = mDraft
+                ? `Lanjutkan Misi (Soal ${draftSoalNum}/5)`
+                : "Kerjakan Susulan (5 Soal)";
               buttonHtml = `
                 <button type="button" data-action="start" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center justify-center gap-2">
-                  <span>Kerjakan Susulan (5 Soal)</span>
+                  <span>${escapeHtml(btnLabel)}</span>
                   <span>&rarr;</span>
                 </button>
               `;
@@ -3082,16 +3170,20 @@
           `Jejak Latihan Juli–Desember 2026 (${displayTotalSelesai}/${totalKatalog} Selesai • Rata-Rata ${displayRata})`;
         document.getElementById("arsip-progress-bar-fill").style.width = pctBar + "%";
 
-        // Render 35 kotak kompak berurutan kronologis
         const gridEl = document.getElementById("arsip-tracker-grid");
         gridEl.innerHTML = "";
 
         katalog.forEach(function (item) {
           const rec = itemsMap[item.kode_arsip] || null;
           const hasWebFile = !!item.file_arsip_js;
+          const aDraft = (!rec && hasWebFile) ? loadArsipDraft(item.kode_arsip) : null;
 
           let boxCls = "bg-slate-200 hover:bg-slate-300 text-slate-600";
-          let statusTip = "Belum Dikerjakan" + (hasWebFile ? " • Siap dikerjakan susulan di web" : " • Segera tersedia di web");
+          let statusTip = "Belum Dikerjakan" + (
+            aDraft
+              ? (" • Lanjutkan Susulan (Soal " + ((aDraft.currentIndex || 0) + 1) + "/" + (aDraft.total_soal || 10) + ")")
+              : (hasWebFile ? " • Siap dikerjakan susulan di web" : " • Segera tersedia di web")
+          );
 
           if (rec) {
             const nilai = Number(rec.n) || 0;
@@ -3132,7 +3224,6 @@
           gridEl.appendChild(btn);
         });
 
-        // Render Accordion Opsional Daftar Arsip Juli-Desember
         document.getElementById("arsip-accordion-title").textContent =
           `Daftar Arsip Juli–Desember (${totalKatalog} Latihan)`;
 
@@ -3142,6 +3233,7 @@
         katalog.forEach(function (item) {
           const rec = itemsMap[item.kode_arsip] || null;
           const hasWebFile = !!item.file_arsip_js;
+          const aDraft = (!rec && hasWebFile) ? loadArsipDraft(item.kode_arsip) : null;
 
           const row = document.createElement("div");
           row.className = "px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/70 transition";
@@ -3164,7 +3256,10 @@
           } else {
             statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">Belum Dikerjakan</span>`;
             if (hasWebFile) {
-              actionHtml = `<button type="button" data-arsip-act="quiz" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0">Kerjakan Susulan</button>`;
+              const btnLbl = aDraft
+                ? `Lanjutkan Susulan (Soal ${(aDraft.currentIndex || 0) + 1}/${aDraft.total_soal || 10})`
+                : "Kerjakan Susulan";
+              actionHtml = `<button type="button" data-arsip-act="quiz" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0">${escapeHtml(btnLbl)}</button>`;
             } else {
               actionHtml = `<span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-[11px] font-semibold shrink-0">Segera Tersedia di Web</span>`;
             }
@@ -3215,6 +3310,7 @@
         const itemsMap = (portalData.arsipSiswa && portalData.arsipSiswa.items) || {};
         const rec = itemsMap[item.kode_arsip] || null;
         const hasWebFile = !!item.file_arsip_js;
+        const aDraft = (!rec && hasWebFile) ? loadArsipDraft(item.kode_arsip) : null;
 
         document.getElementById("mad-periode").textContent = item.periode || "Arsip Juli–Desember 2026";
         document.getElementById("mad-title").textContent = `${item.subjek} • ${item.kode_arsip}`;
@@ -3225,7 +3321,6 @@
         footerEl.innerHTML = "";
 
         if (rec) {
-          // CABANG A: Siswa SUDAH Mengerjakan (riwayat lama atau susulan web)
           const isSusulan = Number(rec.s) === 1;
           const badgeSusulan = isSusulan
             ? `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold"><span>&#9203;</span> Susulan Arsip (+0 Poin Streak)</div>`
@@ -3278,21 +3373,25 @@
             `;
           }
         } else if (hasWebFile) {
-          // CABANG B: Siswa BELUM Mengerjakan & file_arsip_js SUDAH tersedia
+          const btnQuizLabel = aDraft
+            ? `Lanjutkan Susulan (Soal ${(aDraft.currentIndex || 0) + 1}/${aDraft.total_soal || 10}) &rarr;`
+            : "Kerjakan Susulan Sekarang &rarr;";
           bodyEl.innerHTML = `
             <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
               <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[11px] font-extrabold">
-                <span>&#9889;</span> Siap Dikerjakan Susulan di Web
+                <span>&#9889;</span> ${aDraft ? "Progres Susulan Tersimpan" : "Siap Dikerjakan Susulan di Web"}
               </div>
               <p class="text-sm text-amber-950 leading-relaxed font-medium">
-                Kamu belum mengerjakan latihan pada periode ini. Yuk kerjakan sebagai Susulan Arsip untuk melengkapi progresmu dan membuka pembahasan soal-per-soal! (Status: Susulan &gt; 2 Minggu &bull; +0 Poin Streak).
+                ${aDraft
+                  ? "Kamu memiliki progres pengerjaan susulan yang tersimpan otomatis. Lanjutkan dari soal terakhirmu untuk menyimpan hasil dan membuka pembahasan lengkap!"
+                  : "Kamu belum mengerjakan latihan pada periode ini. Yuk kerjakan sebagai Susulan Arsip untuk melengkapi progresmu dan membuka pembahasan soal-per-soal! (Status: Susulan &gt; 2 Minggu &bull; +0 Poin Streak)."}
               </p>
             </div>
           `;
           footerEl.innerHTML = `
             <button type="button" id="btn-mad-close-secondary" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-bold transition">Nanti Saja</button>
             <button type="button" id="btn-mad-start-quiz" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-xs transition">
-              Kerjakan Susulan Sekarang &rarr;
+              ${btnQuizLabel}
             </button>
           `;
           document.getElementById("btn-mad-close-secondary").addEventListener("click", closeArsipDetailModal);
@@ -3301,7 +3400,6 @@
             startArsipQuizFlow(item);
           });
         } else {
-          // CABANG C: Siswa BELUM Mengerjakan & file_arsip_js MASIH kosong (100% tanpa link lama)
           bodyEl.innerHTML = `
             <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 text-center space-y-2">
               <div class="w-11 h-11 rounded-2xl bg-slate-200/80 text-slate-600 mx-auto flex items-center justify-center text-xl">
@@ -3328,7 +3426,6 @@
         const rawKey = String(kodeArsip).trim();
         const noSpaceKey = rawKey.replace(/\s+/g, "");
 
-        // Cek langsung: exact key & fallback tanpa spasi (misal "TKA INDO1" -> "TKAINDO1")
         if (banks[rawKey]) return banks[rawKey];
         if (banks[noSpaceKey]) return banks[noSpaceKey];
 
@@ -3355,14 +3452,14 @@
       }
 
       /* ======================================================================
-         9C. MODE KERJAKAN SUSULAN ARSIP INTERAKTIF (#view-archive-quiz)
+         9C. MODE KERJAKAN SUSULAN ARSIP INTERAKTIF (#view-archive-quiz) + AUTO-SAVE
       ====================================================================== */
       async function startArsipQuizFlow(catalogItem) {
         if (!catalogItem || !catalogItem.file_arsip_js) return;
 
-        // Jika ternyata sudah punya riwayat, langsung arahkan ke Mode Review Arsip
         const existingRec = portalData.arsipSiswa && portalData.arsipSiswa.items && portalData.arsipSiswa.items[catalogItem.kode_arsip];
         if (existingRec) {
+          clearArsipDraft(catalogItem.kode_arsip);
           openArsipReviewMode(catalogItem, existingRec);
           return;
         }
@@ -3379,26 +3476,65 @@
             throw new Error("Bank soal arsip " + catalogItem.kode_arsip + " tidak ditemukan di dalam " + catalogItem.file_arsip_js + ".");
           }
 
-          archiveQuizState = {
-            catalogItem: catalogItem,
-            bank: bank,
-            items: bank.items.slice(),
-            currentIndex: 0,
-            currentSelection: null,
-            isLocked: false,
-            isSubmitting: false,
-            startMs: Date.now(),
-            timerIntervalId: null,
-            logs: [],
-            lastPayload: null
-          };
+          const draft = loadArsipDraft(catalogItem.kode_arsip);
+          const isValidDraft = !!(draft && draft.currentIndex >= 0 && draft.currentIndex < bank.items.length);
+
+          if (isValidDraft) {
+            const elapsedSec = Math.max(0, Number(draft.elapsedTotalSec) || 0);
+            archiveQuizState = {
+              catalogItem: catalogItem,
+              bank: bank,
+              items: bank.items.slice(),
+              currentIndex: draft.currentIndex,
+              currentSelection: null,
+              isLocked: false,
+              isSubmitting: false,
+              isCompletedScreen: false,
+              startMs: Date.now() - (elapsedSec * 1000),
+              timerIntervalId: null,
+              logs: Array.isArray(draft.logs) ? draft.logs.slice() : [],
+              lastPayload: null
+            };
+          } else {
+            archiveQuizState = {
+              catalogItem: catalogItem,
+              bank: bank,
+              items: bank.items.slice(),
+              currentIndex: 0,
+              currentSelection: null,
+              isLocked: false,
+              isSubmitting: false,
+              isCompletedScreen: false,
+              startMs: Date.now(),
+              timerIntervalId: null,
+              logs: [],
+              lastPayload: null
+            };
+          }
 
           hideLoading();
           document.getElementById("archive-quiz-active-panel").classList.remove("hidden");
           document.getElementById("archive-quiz-result-panel").classList.add("hidden");
+
+          const resumeBadge = document.getElementById("aq-resume-badge");
+          if (resumeBadge) {
+            if (isValidDraft) resumeBadge.classList.remove("hidden");
+            else resumeBadge.classList.add("hidden");
+          }
+
           switchView("ARCHIVE_QUIZ");
           startArsipStopwatch();
-          renderArsipQuizQuestion(0);
+
+          if (isValidDraft) {
+            const resumedLog = archiveQuizState.logs[draft.currentIndex] || null;
+            renderArsipQuizQuestion(draft.currentIndex, {
+              resumeLocked: draft.isLocked === true && !!resumedLog,
+              resumedLog: resumedLog
+            });
+          } else {
+            renderArsipQuizQuestion(0);
+            saveArsipDraft();
+          }
         } catch (err) {
           hideLoading();
           await showDialogModal({
@@ -3416,7 +3552,7 @@
           clearInterval(archiveQuizState.timerIntervalId);
         }
         function tick() {
-          if (!archiveQuizState || appState !== "ARCHIVE_QUIZ") return;
+          if (!archiveQuizState || appState !== "ARCHIVE_QUIZ" || archiveQuizState.isCompletedScreen) return;
           const sec = Math.floor((Date.now() - archiveQuizState.startMs) / 1000);
           const el = document.getElementById("aq-stopwatch-val");
           if (el) el.textContent = formatMmSs(sec);
@@ -3425,8 +3561,9 @@
         archiveQuizState.timerIntervalId = setInterval(tick, 500);
       }
 
-      function renderArsipQuizQuestion(idx) {
+      function renderArsipQuizQuestion(idx, resumeOpts) {
         if (!archiveQuizState) return;
+        const opts = resumeOpts || {};
         const q = archiveQuizState.items[idx];
         const total = archiveQuizState.items.length;
 
@@ -3477,8 +3614,122 @@
         document.getElementById("aq-lock-actions").classList.remove("hidden");
 
         renderArsipQuizInteraction(q);
+
+        if (opts.resumeLocked && opts.resumedLog) {
+          applyArsipLockedStateVisuals(q, String(opts.resumedLog.ans != null ? opts.resumedLog.ans : ""));
+        } else {
+          updateArsipLockButton();
+        }
+
         renderMathJax(questionCol);
-        updateArsipLockButton();
+      }
+
+      function applyArsipLockedStateVisuals(q, studentCanonical) {
+        archiveQuizState.isLocked = true;
+        const correctKey = getArsipAnswer(q);
+        const isCorrect = (studentCanonical === correctKey);
+        const fmt = q.format || "PG_5";
+        const container = document.getElementById("aq-interaction-area");
+
+        // Pulihkan pilihan di DOM & kunci interaksi
+        if (fmt === "PG_5") {
+          archiveQuizState.currentSelection = studentCanonical;
+          container.querySelectorAll(".aq-pg-btn").forEach(function (btn) {
+            btn.disabled = true;
+            const id = btn.dataset.optId;
+            if (id === correctKey) {
+              btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3";
+            } else if (id === studentCanonical && !isCorrect) {
+              btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-start gap-3";
+            } else {
+              btn.classList.add("opacity-65");
+            }
+          });
+        } else if (fmt === "PGK_TABEL") {
+          const stuMap = {};
+          studentCanonical.split("-").forEach(function (p) { stuMap[p.slice(0, -1)] = p.slice(-1); });
+          const keyMap = {};
+          correctKey.split("-").forEach(function (p) { keyMap[p.slice(0, -1)] = p.slice(-1); });
+          archiveQuizState.currentSelection = {};
+
+          container.querySelectorAll("tbody tr").forEach(function (tr, rowIdx) {
+            const rowId = tr.dataset.rowId;
+            const num = String(rowId || "").replace(/\D+/g, "") || String(rowIdx + 1);
+            const picked = stuMap[num] || stuMap[rowId] || "";
+            const expected = keyMap[num] || keyMap[rowId] || "";
+            archiveQuizState.currentSelection[rowId] = picked;
+            tr.querySelectorAll('input[type="radio"]').forEach(function (r) {
+              if (r.value === picked) r.checked = true;
+              r.disabled = true;
+            });
+            tr.className = picked === expected ? "bg-emerald-50/70" : "bg-red-50/70";
+          });
+        } else if (fmt === "PGK_MULTI_2") {
+          const stuSet = new Set(studentCanonical ? studentCanonical.split("+") : []);
+          const cSet = new Set(correctKey.split("+"));
+          archiveQuizState.currentSelection = stuSet;
+          container.querySelectorAll(".aq-multi-card").forEach(function (card) {
+            const cb = card.querySelector('input[type="checkbox"]');
+            const id = card.dataset.optId;
+            const picked = stuSet.has(id);
+            if (cb) {
+              cb.checked = picked;
+              cb.disabled = true;
+            }
+            if (cSet.has(id)) {
+              card.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3";
+            } else if (picked) {
+              card.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-start gap-3";
+            } else {
+              card.classList.add("opacity-65");
+            }
+          });
+        } else {
+          archiveQuizState.currentSelection = studentCanonical;
+          const inp = document.getElementById("aq-isian-input");
+          if (inp) {
+            inp.value = studentCanonical;
+            inp.disabled = true;
+            inp.classList.remove("border-slate-300");
+            inp.classList.add(isCorrect ? "border-emerald-500" : "border-red-400", isCorrect ? "bg-emerald-50" : "bg-red-50");
+          }
+        }
+
+        document.getElementById("aq-lock-actions").classList.add("hidden");
+        document.getElementById("aq-feedback-container").classList.remove("hidden");
+
+        const keyDisplay = q.correctLabel || formatAnswerDisplayForStudent(q, q, q.options || [], correctKey);
+        const banner = document.getElementById("aq-feedback-banner");
+        if (isCorrect) {
+          banner.className = "rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-1";
+          banner.innerHTML = `
+            <div class="text-emerald-800 font-extrabold text-base">&#9989; BENAR!</div>
+            <p class="text-xs sm:text-sm text-emerald-900">Kunci Jawaban: <strong class="font-bold">${escapeHtml(keyDisplay)}</strong></p>
+          `;
+        } else {
+          banner.className = "rounded-xl border border-red-300 bg-red-50 p-4 space-y-1";
+          banner.innerHTML = `
+            <div class="text-red-800 font-extrabold text-base">&#10060; KURANG TEPAT</div>
+            <p class="text-xs sm:text-sm text-red-900">Kunci Jawaban: <strong class="font-bold">${escapeHtml(keyDisplay)}</strong></p>
+          `;
+        }
+
+        const strictNote = document.getElementById("aq-strict-note");
+        if (!isCorrect && (fmt === "ISIAN_ANGKA" || fmt === "ISIAN_KATA") &&
+            studentCanonical.trim().toLowerCase() === correctKey.trim().toLowerCase()) {
+          strictNote.classList.remove("hidden");
+        } else {
+          strictNote.classList.add("hidden");
+        }
+
+        const expEl = document.getElementById("aq-explanation-html");
+        expEl.innerHTML = getArsipExpHtml(q) || "<p>Pembahasan singkat tersedia sesuai konsep materi.</p>";
+        renderMathJax(expEl);
+
+        const isLast = archiveQuizState.currentIndex >= archiveQuizState.items.length - 1;
+        document.getElementById("btn-aq-next-label").textContent = isLast
+          ? "Selesaikan Susulan & Simpan →"
+          : "Lanjut ke Soal Berikutnya →";
       }
 
       function renderArsipQuizInteraction(q) {
@@ -3642,7 +3893,6 @@
           const inp = wrap.querySelector("#aq-isian-input");
           inp.addEventListener("input", function () {
             if (archiveQuizState.isLocked) return;
-            // STRICT EXACT MATCH: DILARANG .trim() / .toLowerCase() / parseInt()
             archiveQuizState.currentSelection = String(inp.value);
             updateArsipLockButton();
           });
@@ -3716,108 +3966,28 @@
         const q = archiveQuizState.items[archiveQuizState.currentIndex];
         const studentCanonical = buildArsipCanonicalAnswer(q, archiveQuizState.currentSelection);
         const correctKey = getArsipAnswer(q);
-        // STRICT EXACT MATCH
         const isCorrect = (studentCanonical === correctKey);
 
-        archiveQuizState.logs.push({
+        archiveQuizState.logs[archiveQuizState.currentIndex] = {
           no: q.no != null ? q.no : (archiveQuizState.currentIndex + 1),
           topik: q.topik || "Umum",
           ans: studentCanonical,
           ok: isCorrect ? 1 : 0
-        });
+        };
 
-        // Kunci elemen interaksi & sorot warna
-        const container = document.getElementById("aq-interaction-area");
-        const fmt = q.format || "PG_5";
-        if (fmt === "PG_5") {
-          container.querySelectorAll(".aq-pg-btn").forEach(function (btn) {
-            btn.disabled = true;
-            const id = btn.dataset.optId;
-            if (id === correctKey) {
-              btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3";
-            } else if (id === studentCanonical && !isCorrect) {
-              btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-start gap-3";
-            } else {
-              btn.classList.add("opacity-65");
-            }
-          });
-        } else if (fmt === "PGK_TABEL") {
-          container.querySelectorAll('input[type="radio"]').forEach(function (r) { r.disabled = true; });
-          const keyMap = {};
-          correctKey.split("-").forEach(function (p) { keyMap[p.slice(0, -1)] = p.slice(-1); });
-          container.querySelectorAll("tbody tr").forEach(function (tr, rowIdx) {
-            const rowId = tr.dataset.rowId;
-            const num = String(rowId || "").replace(/\D+/g, "") || String(rowIdx + 1);
-            const expected = keyMap[num] || keyMap[rowId];
-            const picked = archiveQuizState.currentSelection && archiveQuizState.currentSelection[rowId];
-            tr.className = picked === expected ? "bg-emerald-50/70" : "bg-red-50/70";
-          });
-        } else if (fmt === "PGK_MULTI_2") {
-          const cSet = new Set(correctKey.split("+"));
-          container.querySelectorAll(".aq-multi-card").forEach(function (card) {
-            const cb = card.querySelector('input[type="checkbox"]');
-            if (cb) cb.disabled = true;
-            const id = card.dataset.optId;
-            const picked = archiveQuizState.currentSelection && archiveQuizState.currentSelection.has(id);
-            if (cSet.has(id)) {
-              card.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3";
-            } else if (picked) {
-              card.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-start gap-3";
-            } else {
-              card.classList.add("opacity-65");
-            }
-          });
-        } else {
-          const inp = document.getElementById("aq-isian-input");
-          if (inp) {
-            inp.disabled = true;
-            inp.classList.remove("border-slate-300");
-            inp.classList.add(isCorrect ? "border-emerald-500" : "border-red-400", isCorrect ? "bg-emerald-50" : "bg-red-50");
-          }
-        }
+        // AUTO-SAVE segera sebelum pembahasan tampil agar reload tidak bisa mengulang soal ini
+        saveArsipDraft();
 
-        document.getElementById("aq-lock-actions").classList.add("hidden");
-        document.getElementById("aq-feedback-container").classList.remove("hidden");
-
-        const keyDisplay = q.correctLabel || formatAnswerDisplayForStudent(q, q, q.options || [], correctKey);
+        applyArsipLockedStateVisuals(q, studentCanonical);
         const banner = document.getElementById("aq-feedback-banner");
-        if (isCorrect) {
-          banner.className = "rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-1";
-          banner.innerHTML = `
-            <div class="text-emerald-800 font-extrabold text-base">&#9989; BENAR!</div>
-            <p class="text-xs sm:text-sm text-emerald-900">Kunci Jawaban: <strong class="font-bold">${escapeHtml(keyDisplay)}</strong></p>
-          `;
-        } else {
-          banner.className = "rounded-xl border border-red-300 bg-red-50 p-4 space-y-1";
-          banner.innerHTML = `
-            <div class="text-red-800 font-extrabold text-base">&#10060; KURANG TEPAT</div>
-            <p class="text-xs sm:text-sm text-red-900">Kunci Jawaban: <strong class="font-bold">${escapeHtml(keyDisplay)}</strong></p>
-          `;
-        }
-
-        const strictNote = document.getElementById("aq-strict-note");
-        if (!isCorrect && (fmt === "ISIAN_ANGKA" || fmt === "ISIAN_KATA") &&
-            studentCanonical.trim().toLowerCase() === correctKey.trim().toLowerCase()) {
-          strictNote.classList.remove("hidden");
-        } else {
-          strictNote.classList.add("hidden");
-        }
-
-        const expEl = document.getElementById("aq-explanation-html");
-        expEl.innerHTML = getArsipExpHtml(q) || "<p>Pembahasan singkat tersedia sesuai konsep materi.</p>";
-        renderMathJax(expEl);
-
-        const isLast = archiveQuizState.currentIndex >= archiveQuizState.items.length - 1;
-        document.getElementById("btn-aq-next-label").textContent = isLast
-          ? "Selesaikan Susulan & Simpan →"
-          : "Lanjut ke Soal Berikutnya →";
-        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (banner) banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
       function handleArsipNextQuestion() {
         if (!archiveQuizState || !archiveQuizState.isLocked) return;
         if (archiveQuizState.currentIndex < archiveQuizState.items.length - 1) {
           renderArsipQuizQuestion(archiveQuizState.currentIndex + 1);
+          saveArsipDraft();
           return;
         }
         finishAndSubmitArsipQuiz();
@@ -3833,14 +4003,14 @@
         }
 
         const total = archiveQuizState.items.length || 1;
-        const benar = archiveQuizState.logs.filter(function (l) { return l.ok === 1; }).length;
+        const benar = archiveQuizState.logs.filter(function (l) { return l && l.ok === 1; }).length;
         const nilai = Math.round((benar / total) * 100);
         const totalSec = Math.max(1, Math.floor((Date.now() - archiveQuizState.startMs) / 1000));
         const durasiStr = formatMmSs(totalSec);
 
-        // Rangkai analisis_str per topik ("• Topik: ok/tot", dipisah \n)
         const topicMap = new Map();
         archiveQuizState.logs.forEach(function (l) {
+          if (!l) return;
           const tName = l.topik || "Umum";
           if (!topicMap.has(tName)) topicMap.set(tName, { ok: 0, tot: 0 });
           const st = topicMap.get(tName);
@@ -3869,7 +4039,7 @@
           nilai: nilai,
           durasi_str: durasiStr,
           analisis_str: analisisStr,
-          riwayat_jawaban: archiveQuizState.logs.map(function (l) {
+          riwayat_jawaban: archiveQuizState.logs.filter(Boolean).map(function (l) {
             return { no: l.no, ans: l.ans, ok: l.ok };
           })
         };
@@ -3894,6 +4064,9 @@
             timeoutMs: 20000
           });
 
+          // Hapus draft HANYA setelah submit_arsip_susulan berhasil di server
+          clearArsipDraft(payload.kode_arsip);
+
           savedRecord = resp.record || {
             n: payload.nilai,
             d: payload.durasi_str,
@@ -3904,7 +4077,6 @@
             r: payload.riwayat_jawaban
           };
 
-          // Perbarui state lokal arsipSiswa langsung agar kotak Dashboard langsung menyala amber/kuning
           if (!portalData.arsipSiswa) {
             portalData.arsipSiswa = { total_selesai: 0, rata_nilai: 0, items: {} };
           }
@@ -3932,7 +4104,7 @@
           hideLoading();
         }
 
-        // Tampilkan layar ringkasan hasil Susulan Arsip
+        archiveQuizState.isCompletedScreen = true;
         document.getElementById("archive-quiz-active-panel").classList.add("hidden");
         document.getElementById("archive-quiz-result-panel").classList.remove("hidden");
 
@@ -4008,7 +4180,6 @@
         document.getElementById("ar-periode").textContent =
           bank.periode || item.periode || "";
 
-        // Map jawaban siswa jika rec.r tersedia dari Susulan Arsip Web
         const ansByNo = {};
         if (rec && Array.isArray(rec.r)) {
           rec.r.forEach(function (entry) {
@@ -4018,7 +4189,6 @@
           });
         }
 
-        // Kartu Ringkasan Riwayat Siswa
         const summaryEl = document.getElementById("ar-summary-card");
         if (rec) {
           const isSusulan = Number(rec.s) === 1;
@@ -4040,7 +4210,6 @@
           summaryEl.classList.add("hidden");
         }
 
-        // Navigasi lompat nomor soal horizontal
         const jumpEl = document.getElementById("ar-jump-nav");
         jumpEl.innerHTML = "";
         questions.forEach(function (q, idx) {
@@ -4065,7 +4234,6 @@
           jumpEl.appendChild(btn);
         });
 
-        // Daftar soal lengkap No. 1 s.d. terakhir
         const listEl = document.getElementById("ar-question-list");
         listEl.innerHTML = "";
 
@@ -4227,7 +4395,7 @@
       }
 
       /* ======================================================================
-         10. MESIN ADAPTIF 5 LEVEL (3 + 2 SOAL) & PENGAMBILAN SOAL
+         10. MESIN ADAPTIF 5 LEVEL (3 + 2 SOAL) & PENGAMBILAN SOAL + AUTO-RESUME
       ====================================================================== */
       function resolveBankForMission(mission) {
         const banks = window.LATIHAN_BANK || {};
@@ -4310,6 +4478,7 @@
 
       async function startMissionFlow(mission) {
         if (portalData.riwayatMisiMap[mission.mission_id]) {
+          clearMissionDraft(mission.mission_id);
           openReviewMode(mission, portalData.riwayatMisiMap[mission.mission_id]);
           return;
         }
@@ -4326,6 +4495,87 @@
             throw new Error("Bank soal untuk " + mission.week_id + "_" + mission.subtes + " tidak ditemukan di dalam " + mission.file_soal_js + ".");
           }
 
+          const draft = loadMissionDraft(mission.mission_id);
+          let resumedQueue = null;
+
+          if (draft && Array.isArray(draft.queueRefs) && draft.queueRefs.length >= 3) {
+            const reconstructed = [];
+            let allFound = true;
+            for (let i = 0; i < draft.queueRefs.length; i++) {
+              const ref = draft.queueRefs[i];
+              const qObj = findQuestionInBankById(bank, ref.item_id);
+              if (!qObj) {
+                allFound = false;
+                break;
+              }
+              const vKey = (ref.variantKey === "B" && qObj.variants && qObj.variants.B) ? "B" : "A";
+              reconstructed.push({ item: qObj, variantKey: vKey });
+            }
+            if (allFound && draft.currentIndex >= 0 && draft.currentIndex < reconstructed.length) {
+              resumedQueue = reconstructed;
+            }
+          }
+
+          const resumeBadge = document.getElementById("mission-resume-badge");
+          const transBanner = document.getElementById("mission-transition-banner");
+
+          if (resumedQueue) {
+            // PULIHKAN PROGRES SEBELUMNYA TANPA MENGACAK ULANG SOAL
+            const excludeSet = new Set(portalData.usedItemIds);
+            resumedQueue.forEach(function (entry) { excludeSet.add(entry.item.item_id); });
+            const elapsedTotalSec = Math.max(0, Number(draft.elapsedTotalSec) || 0);
+
+            missionState = {
+              mission: mission,
+              bank: bank,
+              startLevel: Number(draft.startLevel) || getSubtestLevelFromProfil(portalData.profil, mission.subtes),
+              block2Level: Number(draft.block2Level) || Number(draft.startLevel) || 2,
+              finalLevelClient: Number(draft.block2Level) || 2,
+              excludeIds: excludeSet,
+              queue: resumedQueue,
+              logs: Array.isArray(draft.logs) ? draft.logs.slice() : [],
+              currentIndex: draft.currentIndex,
+              currentQuestion: null,
+              currentVariantKey: "A",
+              currentVariantObj: null,
+              currentRenderedOptions: [],
+              currentRenderedRows: [],
+              currentSelection: null,
+              isCurrentLocked: false,
+              isSubmitting: false,
+              missionStartMs: Date.now() - (elapsedTotalSec * 1000),
+              qStartMs: Number(draft.qStartMs) || Date.now(),
+              currentElapsedSec: Number(draft.currentElapsedSec) || 0,
+              timerIntervalId: null,
+              tabBlurCount: Number(draft.tabBlurCount) || 0,
+              tabBlurTotalSec: Number(draft.tabBlurTotalSec) || 0,
+              transitionBanner: draft.transitionBanner || null,
+              activePassageId: null
+            };
+
+            hideLoading();
+            if (resumeBadge) resumeBadge.classList.remove("hidden");
+
+            if (missionState.transitionBanner && missionState.currentIndex >= 3) {
+              transBanner.className = `rounded-2xl border px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-3 shadow-xs ${missionState.transitionBanner.bannerClass}`;
+              document.getElementById("mission-transition-icon").innerHTML = missionState.transitionBanner.bannerIcon || "&#127919;";
+              document.getElementById("mission-transition-text").textContent = missionState.transitionBanner.bannerText || "";
+              transBanner.classList.remove("hidden");
+            } else {
+              transBanner.classList.add("hidden");
+            }
+
+            switchView("MISSION");
+            const resumedLog = missionState.logs[draft.currentIndex] || null;
+            renderMissionQuestion(draft.currentIndex, {
+              resumeLocked: draft.isCurrentLocked === true && !!resumedLog,
+              resumedLog: resumedLog,
+              resumeElapsedSec: Number(draft.currentElapsedSec) || 0
+            });
+            return;
+          }
+
+          // MULAI MISI BARU (BELUM ADA DRAFT)
           const startLevel = getSubtestLevelFromProfil(portalData.profil, mission.subtes);
           const excludeSet = new Set(portalData.usedItemIds);
 
@@ -4359,13 +4609,16 @@
             timerIntervalId: null,
             tabBlurCount: 0,
             tabBlurTotalSec: 0,
+            transitionBanner: null,
             activePassageId: null
           };
 
           hideLoading();
-          document.getElementById("mission-transition-banner").classList.add("hidden");
+          if (resumeBadge) resumeBadge.classList.add("hidden");
+          transBanner.classList.add("hidden");
           switchView("MISSION");
           renderMissionQuestion(0);
+          saveMissionDraft();
         } catch (err) {
           hideLoading();
           await showDialogModal({
@@ -4408,7 +4661,8 @@
         }
       }
 
-      function renderMissionQuestion(idx) {
+      function renderMissionQuestion(idx, resumeOpts) {
+        const opts = resumeOpts || {};
         const entry = missionState.queue[idx];
         const q = entry.item;
         const variantKey = entry.variantKey;
@@ -4420,8 +4674,10 @@
         missionState.currentVariantObj = variant;
         missionState.isCurrentLocked = false;
         missionState.currentSelection = null;
-        missionState.qStartMs = Date.now();
-        missionState.currentElapsedSec = 0;
+
+        const savedElapsed = opts.resumeElapsedSec > 0 ? opts.resumeElapsedSec : 0;
+        missionState.qStartMs = Date.now() - (savedElapsed * 1000);
+        missionState.currentElapsedSec = savedElapsed;
         blurStartMs = null;
 
         renderHeaderRight();
@@ -4432,7 +4688,7 @@
 
         const tSoft = Number(q.t_soft) || 60;
         document.getElementById("question-target-val").textContent = "Target: " + formatMmSs(tSoft);
-        updateStopwatchUI(0, tSoft);
+        updateStopwatchUI(savedElapsed, tSoft);
 
         const blurInd = document.getElementById("question-blur-indicator");
         if (missionState.tabBlurCount > 0) {
@@ -4494,10 +4750,137 @@
         document.getElementById("question-lock-actions").classList.remove("hidden");
 
         renderQuestionInteraction(q, variant);
-        renderMathJax(questionCol);
 
-        startQuestionStopwatch(tSoft);
-        updateLockButtonState();
+        if (opts.resumeLocked && opts.resumedLog) {
+          applyMissionLockedStateFromLog(q, variant, opts.resumedLog);
+        } else {
+          startQuestionStopwatch(tSoft);
+          updateLockButtonState();
+        }
+
+        renderMathJax(questionCol);
+      }
+
+      /**
+       * Memulihkan tampilan soal misi dalam kondisi sudah terkunci beserta pembahasannya
+       * saat siswa melanjutkan draf setelah reload.
+       */
+      function applyMissionLockedStateFromLog(q, variant, log) {
+        missionState.isCurrentLocked = true;
+        const elapsedSec = Number(log.waktu_sec) || 0;
+        const tSoft = Number(q.t_soft) || 60;
+        missionState.currentElapsedSec = elapsedSec;
+        updateStopwatchUI(elapsedSec, tSoft);
+
+        if (missionState.timerIntervalId) {
+          clearInterval(missionState.timerIntervalId);
+          missionState.timerIntervalId = null;
+        }
+
+        const studentCanonical = String(log.jawaban_siswa != null ? log.jawaban_siswa : "");
+        const correctKey = decodeUtf8Base64(variant.ansB64);
+        const isCorrect = (studentCanonical === correctKey);
+
+        // Pulihkan selection untuk pewarnaan visual
+        if (q.format === "PG_5") {
+          missionState.currentSelection = studentCanonical;
+        } else if (q.format === "PGK_TABEL") {
+          const stuMap = {};
+          studentCanonical.split("-").forEach(function (part) {
+            stuMap[part.slice(0, -1)] = part.slice(-1);
+          });
+          missionState.currentSelection = {};
+          const container = document.getElementById("question-interaction-area");
+          container.querySelectorAll("tbody tr").forEach(function (tr, idx) {
+            const rowId = tr.dataset.rowId;
+            const num = String(rowId || "").replace(/\D+/g, "") || String(idx + 1);
+            const picked = stuMap[num] || stuMap[rowId] || "";
+            missionState.currentSelection[rowId] = picked;
+            tr.querySelectorAll('input[type="radio"]').forEach(function (r) {
+              if (r.value === picked) r.checked = true;
+            });
+          });
+        } else if (q.format === "PGK_MULTI_2") {
+          const stuSet = new Set(studentCanonical ? studentCanonical.split("+") : []);
+          missionState.currentSelection = stuSet;
+          const container = document.getElementById("question-interaction-area");
+          container.querySelectorAll(".multi-option-card").forEach(function (card) {
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (cb) cb.checked = stuSet.has(card.dataset.optId);
+          });
+        } else {
+          missionState.currentSelection = studentCanonical;
+          const inputEl = document.getElementById("isian-strict-input");
+          if (inputEl) inputEl.value = studentCanonical;
+        }
+
+        renderMissionStepBar();
+        lockInteractionVisuals(q, variant, studentCanonical, correctKey, isCorrect);
+        showMissionFeedbackUI(q, variant, studentCanonical, correctKey, isCorrect, elapsedSec, tSoft);
+      }
+
+      function showMissionFeedbackUI(q, variant, studentCanonical, correctKey, isCorrect, elapsedSec, tSoft) {
+        document.getElementById("question-lock-actions").classList.add("hidden");
+        const feedbackContainer = document.getElementById("instant-feedback-container");
+        feedbackContainer.classList.remove("hidden");
+
+        const banner = document.getElementById("feedback-banner");
+        const niceKey = formatAnswerDisplayForStudent(q, variant, missionState.currentRenderedOptions, correctKey);
+        const isSlow = elapsedSec > 1.25 * tSoft;
+        const tempoBadge = isCorrect
+          ? (isSlow
+              ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Tuntas — Perlu Latih Kecepatan (${formatMmSs(elapsedSec)})</span>`
+              : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[11px] font-bold">Cepat &amp; Tepat (${formatMmSs(elapsedSec)})</span>`)
+          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[11px] font-bold">Durasi: ${formatMmSs(elapsedSec)}</span>`;
+
+        if (isCorrect) {
+          banner.className = "rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-1.5";
+          banner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-base">
+                <span>&#9989;</span> BENAR!
+              </div>
+              ${tempoBadge}
+            </div>
+            <p class="text-xs sm:text-sm text-emerald-900">
+              Kunci Jawaban: <strong class="font-bold">${escapeHtml(niceKey)}</strong>
+            </p>
+          `;
+        } else {
+          banner.className = "rounded-xl border border-red-300 bg-red-50 p-4 space-y-1.5";
+          banner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-red-800 font-extrabold text-base">
+                <span>&#10060;</span> KURANG TEPAT
+              </div>
+              ${tempoBadge}
+            </div>
+            <p class="text-xs sm:text-sm text-red-900">
+              Kunci Jawaban: <strong class="font-bold">${escapeHtml(niceKey)}</strong>
+            </p>
+          `;
+        }
+
+        const strictNoteEl = document.getElementById("feedback-strict-note");
+        if (!isCorrect &&
+            (q.format === "ISIAN_ANGKA" || q.format === "ISIAN_KATA") &&
+            studentCanonical.trim().toLowerCase() === correctKey.trim().toLowerCase()) {
+          strictNoteEl.classList.remove("hidden");
+        } else {
+          strictNoteEl.classList.add("hidden");
+        }
+
+        const expEl = document.getElementById("feedback-explanation-html");
+        const decodedExp = decodeUtf8Base64(variant.expB64);
+        expEl.innerHTML = decodedExp || "<p>Pembahasan singkat tersedia sesuai konsep materi di atas.</p>";
+        renderMathJax(expEl);
+
+        const nextLabel = document.getElementById("btn-next-question-label");
+        if (missionState.currentIndex === 4) {
+          nextLabel.textContent = "Selesaikan Misi & Simpan Poin →";
+        } else {
+          nextLabel.textContent = "Lanjut ke Soal Berikutnya →";
+        }
       }
 
       function renderQuestionInteraction(q, variant) {
@@ -4750,7 +5133,6 @@
         }
 
         if (q.format === "ISIAN_ANGKA" || q.format === "ISIAN_KATA") {
-          // WAJIB STRICT EXACT MATCH: String(inputEl.value) mentah tanpa .trim()/.toLowerCase()/parseInt()
           const inputEl = document.getElementById("isian-strict-input");
           return inputEl ? String(inputEl.value) : String(sel || "");
         }
@@ -4856,11 +5238,9 @@
 
         const studentCanonical = buildCanonicalAnswer();
         const correctKey = decodeUtf8Base64(variant.ansB64);
-
-        // STRICT EXACT MATCH
         const isCorrect = (studentCanonical === correctKey);
 
-        missionState.logs.push({
+        missionState.logs[missionState.currentIndex] = {
           nomor_urut: missionState.currentIndex + 1,
           item_id: q.item_id,
           variant: missionState.currentVariantKey,
@@ -4874,74 +5254,17 @@
           waktu_sec: elapsedSec,
           t_soft: tSoft,
           t_min: tMin
-        });
+        };
+
+        // AUTO-SAVE segera sebelum pembahasan tampil agar reload tidak bisa mengulang soal ini
+        saveMissionDraft();
 
         renderMissionStepBar();
         lockInteractionVisuals(q, variant, studentCanonical, correctKey, isCorrect);
-
-        document.getElementById("question-lock-actions").classList.add("hidden");
-        const feedbackContainer = document.getElementById("instant-feedback-container");
-        feedbackContainer.classList.remove("hidden");
+        showMissionFeedbackUI(q, variant, studentCanonical, correctKey, isCorrect, elapsedSec, tSoft);
 
         const banner = document.getElementById("feedback-banner");
-        const niceKey = formatAnswerDisplayForStudent(q, variant, missionState.currentRenderedOptions, correctKey);
-        const isSlow = elapsedSec > 1.25 * tSoft;
-        const tempoBadge = isCorrect
-          ? (isSlow
-              ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Tuntas — Perlu Latih Kecepatan (${formatMmSs(elapsedSec)})</span>`
-              : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[11px] font-bold">Cepat &amp; Tepat (${formatMmSs(elapsedSec)})</span>`)
-          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[11px] font-bold">Durasi: ${formatMmSs(elapsedSec)}</span>`;
-
-        if (isCorrect) {
-          banner.className = "rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-1.5";
-          banner.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-base">
-                <span>&#9989;</span> BENAR!
-              </div>
-              ${tempoBadge}
-            </div>
-            <p class="text-xs sm:text-sm text-emerald-900">
-              Kunci Jawaban: <strong class="font-bold">${escapeHtml(niceKey)}</strong>
-            </p>
-          `;
-        } else {
-          banner.className = "rounded-xl border border-red-300 bg-red-50 p-4 space-y-1.5";
-          banner.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-red-800 font-extrabold text-base">
-                <span>&#10060;</span> KURANG TEPAT
-              </div>
-              ${tempoBadge}
-            </div>
-            <p class="text-xs sm:text-sm text-red-900">
-              Kunci Jawaban: <strong class="font-bold">${escapeHtml(niceKey)}</strong>
-            </p>
-          `;
-        }
-
-        const strictNoteEl = document.getElementById("feedback-strict-note");
-        if (!isCorrect &&
-            (q.format === "ISIAN_ANGKA" || q.format === "ISIAN_KATA") &&
-            studentCanonical.trim().toLowerCase() === correctKey.trim().toLowerCase()) {
-          strictNoteEl.classList.remove("hidden");
-        } else {
-          strictNoteEl.classList.add("hidden");
-        }
-
-        const expEl = document.getElementById("feedback-explanation-html");
-        const decodedExp = decodeUtf8Base64(variant.expB64);
-        expEl.innerHTML = decodedExp || "<p>Pembahasan singkat tersedia sesuai konsep materi di atas.</p>";
-        renderMathJax(expEl);
-
-        const nextLabel = document.getElementById("btn-next-question-label");
-        if (missionState.currentIndex === 4) {
-          nextLabel.textContent = "Selesaikan Misi & Simpan Poin →";
-        } else {
-          nextLabel.textContent = "Lanjut ke Soal Berikutnya →";
-        }
-
-        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (banner) banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
 
       function lockInteractionVisuals(q, variant, studentCanonical, correctKey, isCorrect) {
@@ -5026,53 +5349,65 @@
         if (!missionState || !missionState.isCurrentLocked) return;
 
         if (missionState.currentIndex === 2) {
-          const b1Logs = missionState.logs.slice(0, 3);
-          const b1Correct = b1Logs.filter(function (l) { return l.is_correct; }).length;
-          const b1Slow = b1Logs.filter(function (l) { return l.is_correct && l.waktu_sec > 1.25 * l.t_soft; }).length;
+          // Hanya tarik Blok 2 jika belum ada di queue (aman jika resume)
+          if (missionState.queue.length < 5) {
+            const b1Logs = missionState.logs.slice(0, 3);
+            const b1Correct = b1Logs.filter(function (l) { return l && l.is_correct; }).length;
+            const b1Slow = b1Logs.filter(function (l) { return l && l.is_correct && l.waktu_sec > 1.25 * l.t_soft; }).length;
 
-          const startLevel = missionState.startLevel;
-          let block2Level = startLevel;
-          let bannerText = "";
-          let bannerClass = "";
-          let bannerIcon = "";
+            const startLevel = missionState.startLevel;
+            let block2Level = startLevel;
+            let bannerText = "";
+            let bannerClass = "";
+            let bannerIcon = "";
 
-          if (b1Correct === 3 && b1Slow === 0 && missionState.tabBlurCount < 3) {
-            block2Level = Math.min(5, startLevel + 1);
-            bannerText = "Keren! 3/3 Tuntas Tepat Waktu — Naik ke Level " + block2Level;
-            bannerClass = "bg-emerald-50 border-emerald-300 text-emerald-900";
-            bannerIcon = "&#128640;";
-          } else if (b1Correct <= 1) {
-            block2Level = Math.max(1, startLevel - 1);
-            bannerText = "Penguatan Fondasi — Lanjut di Level " + block2Level;
-            bannerClass = "bg-amber-50 border-amber-300 text-amber-900";
-            bannerIcon = "&#128170;";
-          } else {
-            block2Level = startLevel;
-            bannerText = "Mantap! Lanjut Pemantapan di Level " + block2Level;
-            bannerClass = "bg-blue-50 border-blue-300 text-blue-900";
-            bannerIcon = "&#127919;";
+            if (b1Correct === 3 && b1Slow === 0 && missionState.tabBlurCount < 3) {
+              block2Level = Math.min(5, startLevel + 1);
+              bannerText = "Keren! 3/3 Tuntas Tepat Waktu — Naik ke Level " + block2Level;
+              bannerClass = "bg-emerald-50 border-emerald-300 text-emerald-900";
+              bannerIcon = "&#128640;";
+            } else if (b1Correct <= 1) {
+              block2Level = Math.max(1, startLevel - 1);
+              bannerText = "Penguatan Fondasi — Lanjut di Level " + block2Level;
+              bannerClass = "bg-amber-50 border-amber-300 text-amber-900";
+              bannerIcon = "&#128170;";
+            } else {
+              block2Level = startLevel;
+              bannerText = "Mantap! Lanjut Pemantapan di Level " + block2Level;
+              bannerClass = "bg-blue-50 border-blue-300 text-blue-900";
+              bannerIcon = "&#127919;";
+            }
+
+            missionState.block2Level = block2Level;
+            missionState.transitionBanner = {
+              bannerText: bannerText,
+              bannerClass: bannerClass,
+              bannerIcon: bannerIcon
+            };
+
+            const block2 = pickQuestions(missionState.bank, block2Level, 2, missionState.excludeIds);
+            block2.forEach(function (entry) {
+              missionState.excludeIds.add(entry.item.item_id);
+              missionState.queue.push(entry);
+            });
           }
 
-          missionState.block2Level = block2Level;
-
-          const block2 = pickQuestions(missionState.bank, block2Level, 2, missionState.excludeIds);
-          block2.forEach(function (entry) {
-            missionState.excludeIds.add(entry.item.item_id);
-            missionState.queue.push(entry);
-          });
-
-          const bannerEl = document.getElementById("mission-transition-banner");
-          bannerEl.className = `rounded-2xl border px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-3 shadow-xs ${bannerClass}`;
-          document.getElementById("mission-transition-icon").innerHTML = bannerIcon;
-          document.getElementById("mission-transition-text").textContent = bannerText;
-          bannerEl.classList.remove("hidden");
+          if (missionState.transitionBanner) {
+            const bannerEl = document.getElementById("mission-transition-banner");
+            bannerEl.className = `rounded-2xl border px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-3 shadow-xs ${missionState.transitionBanner.bannerClass}`;
+            document.getElementById("mission-transition-icon").innerHTML = missionState.transitionBanner.bannerIcon;
+            document.getElementById("mission-transition-text").textContent = missionState.transitionBanner.bannerText;
+            bannerEl.classList.remove("hidden");
+          }
 
           renderMissionQuestion(3);
+          saveMissionDraft();
           return;
         }
 
         if (missionState.currentIndex < 4) {
           renderMissionQuestion(missionState.currentIndex + 1);
+          saveMissionDraft();
           return;
         }
 
@@ -5080,7 +5415,7 @@
       }
 
       function computeFinalLevelClient() {
-        const logs = missionState.logs;
+        const logs = missionState.logs.filter(Boolean);
         const startLevel = missionState.startLevel;
         const block2Level = missionState.block2Level;
 
@@ -5137,7 +5472,7 @@
           tab_blur_count: missionState.tabBlurCount,
           tab_blur_total_sec: Math.round(missionState.tabBlurTotalSec * 10) / 10,
           total_duration_sec: totalDurationSec,
-          logs: missionState.logs.map(function (l) {
+          logs: missionState.logs.filter(Boolean).map(function (l) {
             return {
               nomor_urut: l.nomor_urut,
               item_id: l.item_id,
@@ -5157,7 +5492,7 @@
           localStorage.setItem(PORTAL_CONFIG.STORAGE_PENDING_SUBMIT_KEY, JSON.stringify(payload));
         } catch (e) {}
 
-        await executeMissionSubmit(payload, missionState.mission, missionState.logs, evalRes);
+        await executeMissionSubmit(payload, missionState.mission, missionState.logs.filter(Boolean), evalRes);
       }
 
       async function executeMissionSubmit(payload, mission, fullLogs, evalRes) {
@@ -5173,6 +5508,8 @@
             timeoutMs: 20000
           });
 
+          // Hapus draft & pending submit HANYA setelah server membalas sukses
+          clearMissionDraft(mission.mission_id);
           try {
             localStorage.removeItem(PORTAL_CONFIG.STORAGE_PENDING_SUBMIT_KEY);
           } catch (e) {}
@@ -5304,7 +5641,6 @@
         const pts = Number(historyObj.poin_streak) || 0;
         const leveledUp = Number(historyObj.end_level) > Number(historyObj.start_level);
 
-        // Re-trigger animasi pop kartu Poin Streak
         const streakCard = document.getElementById("res-streak-card");
         if (streakCard) {
           streakCard.classList.remove("animate-streak-pop");
@@ -5312,7 +5648,6 @@
           streakCard.classList.add("animate-streak-pop");
         }
 
-        // Hanya nyalakan fireworks jika poin_streak_final > 0
         if (pts <= 0) {
           stopStreakFireworks();
           return;
@@ -5422,6 +5757,9 @@
           missionState.tabBlurCount += 1;
           missionState.tabBlurTotalSec = Math.round((missionState.tabBlurTotalSec + awaySec) * 10) / 10;
 
+          // Simpan perubahan tabBlurCount ke draft agar tidak ter-reset jika reload
+          saveMissionDraft();
+
           const blurInd = document.getElementById("question-blur-indicator");
           const blurCnt = document.getElementById("question-blur-count");
           if (blurInd && blurCnt) {
@@ -5454,7 +5792,6 @@
           }
         });
 
-        // window.blur & window.focus HANYA aktif jika BUKAN iOS / iPadOS
         if (!isIOSOrIPadOS()) {
           window.addEventListener("blur", function () {
             handleLeaveFocus();
@@ -5809,7 +6146,7 @@
       }
 
       /* ======================================================================
-         17. EVENT BINDINGS & INIT PORTAL (ANTI-BLANK SCREEN)
+         17. EVENT BINDINGS, BEFOREUNLOAD, & INIT PORTAL (ANTI-BLANK SCREEN)
       ====================================================================== */
       function bindEvents() {
         function bind(id, eventName, handler) {
@@ -5820,6 +6157,18 @@
             console.warn("[bindEvents] Elemen tidak ditemukan di DOM:", id);
           }
         }
+
+        // Konfirmasi sebelum menutup/me-refresh tab saat sedang mengerjakan soal
+        window.addEventListener("beforeunload", function (e) {
+          const isActiveMission = appState === "MISSION" && missionState && !missionState.isSubmitting;
+          const isActiveArsip = appState === "ARCHIVE_QUIZ" && archiveQuizState && !archiveQuizState.isCompletedScreen && !archiveQuizState.isSubmitting;
+          if (isActiveMission || isActiveArsip) {
+            if (isActiveMission) saveMissionDraft();
+            if (isActiveArsip) saveArsipDraft();
+            e.preventDefault();
+            e.returnValue = "";
+          }
+        });
 
         bind("login-form", "submit", function (e) {
           e.preventDefault();
@@ -5857,7 +6206,6 @@
           performManualLogin(nama, kode);
         });
 
-        // Tombol ikon mata (Show/Hide) untuk Kode Verifikasi & seluruh kotak PIN
         document.querySelectorAll("[data-toggle-target]").forEach(function (toggleBtn) {
           toggleBtn.addEventListener("click", function () {
             const targetId = toggleBtn.getAttribute("data-toggle-target");
@@ -5870,7 +6218,6 @@
           });
         });
 
-        // Jaga kotak PIN hanya menerima digit angka (0-9) maks 6 karakter
         ["input-new-pin", "input-confirm-pin", "input-verify-pin"].forEach(function (pinId) {
           bind(pinId, "input", function (ev) {
             const cleaned = String(ev.target.value || "").replace(/\D+/g, "").slice(0, 6);
@@ -5910,7 +6257,7 @@
         bind("btn-retry-submit", "click", function () {
           if (lastSubmitPayload && lastMissionResult && missionState) {
             const evalRes = computeFinalLevelClient();
-            executeMissionSubmit(lastSubmitPayload, lastMissionResult.mission, missionState.logs, evalRes);
+            executeMissionSubmit(lastSubmitPayload, lastMissionResult.mission, missionState.logs.filter(Boolean), evalRes);
           }
         });
 
@@ -5927,7 +6274,6 @@
           switchView("DASHBOARD");
         });
 
-        // Event bindings 35 Arsip Juli-Desember (Accordion, Modal Detail, Susulan Quiz, Review Arsip)
         bind("btn-toggle-arsip-accordion", "click", function () {
           const body = document.getElementById("arsip-accordion-body");
           const chev = document.getElementById("arsip-accordion-chevron");
@@ -5944,12 +6290,13 @@
         bind("btn-aq-next", "click", handleArsipNextQuestion);
         bind("btn-aq-exit", "click", async function () {
           const ok = await showDialogModal({
-            title: "Keluar dari Susulan Arsip?",
-            message: "Progres jawaban pada sesi susulan ini belum tersimpan sebelum selesai. Yakin kembali ke Beranda?",
+            title: "Kembali ke Beranda?",
+            message: "Progres jawabanmu sudah tersimpan otomatis di perangkat ini. Kamu bisa melanjutkannya kapan saja dari Beranda.",
             okText: "Ya, Kembali ke Beranda",
             cancelText: "Lanjut Mengerjakan"
           });
           if (ok) {
+            saveArsipDraft();
             renderDashboard();
             switchView("DASHBOARD");
           }
