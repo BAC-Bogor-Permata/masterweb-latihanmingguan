@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Latihan Mingguan SNBT • Brain Academy Bogor Permata</title>
+  <title>Portal Latihan Adaptif SNBT 2027 • Brain Academy Bogor Permata</title>
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -219,16 +219,12 @@
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
 
   <!-- ========================================================================
-       CANVAS OVERLAY FIREWORKS (KEMBANG API STREAK — POINTER-EVENTS-NONE)
-  ========================================================================= -->
-  <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
-
-  <!-- ========================================================================
-       GLOBAL NAMESPACE INISIALISASI MODUL SOAL MINGGUAN
+       GLOBAL NAMESPACE INISIALISASI MODUL SOAL MINGGUAN & ARSIP
   ========================================================================= -->
   <script>
     window.LATIHAN_PASSAGES = window.LATIHAN_PASSAGES || {};
     window.LATIHAN_BANK = window.LATIHAN_BANK || {};
+    window.ARSIP_BANK = window.ARSIP_BANK || {};
   </script>
 
   <!-- ========================================================================
@@ -421,31 +417,74 @@
       </div>
 
       <!-- B. Activity Tracker Grid (Kotak Progres Aktivitas per Tanggal) -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-sm sm:text-base font-bold text-slate-800">Progres Aktivitas Misi</h2>
-            <p class="text-xs text-slate-500">Klik kotak hijau/kuning untuk Review Pembahasan, atau kotak biru untuk mulai misi aktif.</p>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-5">
+        <!-- Segmen 1: Jejak Arsip Juli-Desember 2026 (Tampil dinamis jika arsip_katalog.length > 0) -->
+        <div id="arsip-tracker-segment" class="hidden space-y-3 pb-4 border-b border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 id="arsip-tracker-heading" class="text-sm sm:text-base font-bold text-slate-800">
+                Jejak Latihan Juli&ndash;Desember 2026 (0/35 Selesai &bull; Rata-Rata 0)
+              </h2>
+              <p class="text-xs text-slate-500">Klik kotak mana pun untuk melihat detail nilai, analisis topik, pembahasan web, atau mengerjakan susulan.</p>
+            </div>
+            <!-- Legenda Warna Mini Khusus Arsip -->
+            <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-medium text-slate-600">
+              <span class="inline-flex items-center gap-1">
+                <span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> Tuntas (&ge;80)
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-3 h-3 rounded bg-emerald-400 inline-block"></span> Tuntas (&lt;80)
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Susulan Arsip
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> Belum
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-blue-500 inline-block"></span> Siap Susulan
+              </span>
+            </div>
           </div>
-          <!-- Legenda Warna Ringkas -->
-          <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> On-Time (+25)
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> Susulan/Penalti
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-blue-100 border-2 border-blue-500 inline-block"></span> Terbuka
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3.5 h-3.5 rounded bg-slate-200 inline-block"></span> Terkunci
-            </span>
+
+          <!-- Progress Bar Tipis Arsip -->
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div id="arsip-progress-bar-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-500" style="width: 0%;"></div>
+          </div>
+
+          <!-- Grid 35 Kotak Arsip Kronologis -->
+          <div id="arsip-tracker-grid" class="flex flex-wrap gap-1.5">
+            <!-- Diisi dinamis oleh JS -->
           </div>
         </div>
 
-        <div id="activity-tracker-grid" class="flex flex-wrap gap-2.5">
-          <!-- Diisi dinamis berdasarkan daftar_minggu -->
+        <!-- Segmen 2: New Version Latihan Adaptif 5 Level -->
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 id="newver-tracker-heading" class="text-sm sm:text-base font-bold text-slate-800">Progres Aktivitas Misi</h2>
+              <p class="text-xs text-slate-500">Klik kotak hijau/kuning untuk Review Pembahasan, atau kotak biru untuk mulai misi aktif.</p>
+            </div>
+            <!-- Legenda Warna Ringkas -->
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span> On-Time (+25)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span> Susulan
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-blue-100 border-2 border-blue-500 inline-block"></span> Terbuka
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-slate-200 inline-block"></span> Terkunci
+              </span>
+            </div>
+          </div>
+
+          <div id="activity-tracker-grid" class="flex flex-wrap gap-2.5">
+            <!-- Diisi dinamis berdasarkan daftar_minggu -->
+          </div>
         </div>
       </div>
 
@@ -470,123 +509,134 @@
           <!-- Diisi dinamis oleh JS (minggu terbaru di paling atas) -->
         </div>
       </div>
+
+      <!-- E. Accordion Opsional Daftar Arsip Juli-Desember (35 Latihan — Terlipat Default) -->
+      <div id="arsip-accordion-wrapper" class="hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <button
+          id="btn-toggle-arsip-accordion"
+          type="button"
+          class="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition"
+        >
+          <div>
+            <h2 id="arsip-accordion-title" class="text-sm sm:text-base font-extrabold text-slate-900">
+              Daftar Arsip Juli&ndash;Desember (35 Latihan)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              100% Web-Only &bull; Cek riwayat, buka pembahasan web, atau kerjakan susulan arsip (+0 Poin Streak).
+            </p>
+          </div>
+          <span id="arsip-accordion-chevron" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold transition-transform duration-200">
+            &#9662;
+          </span>
+        </button>
+        <div id="arsip-accordion-body" class="hidden border-t border-slate-200 divide-y divide-slate-100">
+          <!-- Diisi dinamis oleh JS -->
+        </div>
+      </div>
     </section>
 
     <!-- ====================================================================
-         STATE 3: MISSION (PENGERJAAN 5 SOAL ADAPTIF)
+         STATE 3: MISSION (MENGERJAKAN 5 SOAL ADAPTIF)
     ===================================================================== -->
     <section id="view-mission" class="hidden space-y-4">
-      <!-- Banner Transisi Blok (Muncul setelah Soal 3) -->
+      <!-- Banner Transisi Blok 1 -> Blok 2 -->
       <div id="mission-transition-banner" class="hidden rounded-2xl border px-4 py-3.5 text-sm font-bold flex items-center justify-between gap-3 shadow-xs">
         <div class="flex items-center gap-2.5">
-          <span id="mission-transition-icon" class="text-lg"></span>
+          <span id="mission-transition-icon" class="text-lg leading-none">&#128640;</span>
           <span id="mission-transition-text"></span>
         </div>
-        <button type="button" onclick="document.getElementById('mission-transition-banner').classList.add('hidden')" class="text-xs font-semibold opacity-75 hover:opacity-100 px-2 py-1 rounded">
-          Tutup
-        </button>
+        <span class="text-[11px] font-semibold uppercase tracking-wider opacity-75 shrink-0">Blok 2 (Soal 4&ndash;5)</span>
       </div>
 
-      <!-- Bilah Progres 5 Langkah -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-2.5">
-          <div id="question-meta-header" class="text-xs sm:text-sm font-bold text-slate-800">
-            Soal 1/5 &bull; Level 2 &bull; Topik
-          </div>
-          <div class="flex items-center gap-2">
-            <span id="question-stopwatch-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold bg-blue-50 text-blue-700 border-blue-200">
+      <!-- Header Progres 5 Soal + Stopwatch 3B -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <p id="question-meta-header" class="text-xs sm:text-sm font-extrabold text-slate-800">
+            Soal 1/5 &bull; Level 2 &bull; Topik &mdash; Subtopik
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="question-blur-indicator" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold">
+              <span>&#9888;&#65039;</span>
+              <span>Fokus Tab: <span id="question-blur-count">0</span>x</span>
+            </span>
+            <span id="question-stopwatch-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold transition">
               <span>&#9201;</span>
               <span id="question-stopwatch-val">00:00</span>
-              <span class="opacity-60">|</span>
-              <span id="question-target-val">Target: 01:00</span>
+            </span>
+            <span id="question-target-val" class="text-[11px] font-semibold text-slate-500">
+              Target: 01:00
             </span>
           </div>
         </div>
-        <div id="mission-step-bar" class="grid grid-cols-5 gap-2">
-          <!-- 5 indikator langkah -->
-        </div>
+
+        <!-- Bar Progres 5 Langkah -->
+        <div id="mission-step-bar" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
-      <!-- Area Soal (Mendukung Split-Screen Persisten untuk Passage) -->
+      <!-- Workspace Soal (Split-Screen Otomatis jika ada passage_id) -->
       <div id="mission-workspace" class="grid grid-cols-1 gap-5">
-        <!-- Panel Wacana (Hanya tampil jika q.passage_id terisi) -->
+        <!-- Kolom Kiri: Teks Bacaan Persisten -->
         <div id="mission-passage-col" class="hidden lg:col-span-6">
           <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden lg:sticky lg:top-20">
             <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-              <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-700">
-                <span>&#128214;</span>
-                <span id="mission-passage-title">Wacana Bacaan</span>
+              <span id="mission-passage-title" class="text-xs font-extrabold uppercase tracking-wider text-blue-700 truncate">
+                Teks Bacaan
               </span>
-              <span class="text-[11px] text-slate-500 font-medium">Teks Bacaan</span>
+              <span class="text-[11px] text-slate-500 font-medium shrink-0">&#128214; Wacana</span>
             </div>
-            <div id="mission-passage-body" class="p-5 rich-content text-sm sm:text-[15px] text-slate-800 max-h-[55vh] lg:max-h-[72vh] overflow-y-auto passage-scroll">
-              <!-- Konten wacana -->
-            </div>
+            <div id="mission-passage-body" class="p-5 rich-content text-sm sm:text-[15px] text-slate-800 max-h-[55vh] lg:max-h-[72vh] overflow-y-auto passage-scroll"></div>
           </div>
         </div>
 
-        <!-- Panel Pokok Soal, Opsi, & Pembahasan Instan -->
+        <!-- Kolom Kanan / Tengah: Kartu Soal & Pembahasan Instan -->
         <div id="mission-question-col" class="max-w-3xl w-full mx-auto">
           <div class="bg-white border border-slate-200 rounded-2xl shadow-xs p-5 sm:p-6 space-y-5">
-            <!-- Badge Format Soal -->
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span id="question-format-badge" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold tracking-wide">
                 Pilihan Ganda
               </span>
-              <span id="question-blur-indicator" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">
-                Fokus terganggu: <span id="question-blur-count">0</span>x
+              <span id="question-variant-tag" class="hidden inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">
+                Varian A
               </span>
             </div>
 
             <!-- Pokok Soal -->
-            <div id="question-prompt-html" class="rich-content text-sm sm:text-[15.5px] text-slate-900 leading-relaxed">
-              <!-- Diisi dinamis -->
-            </div>
+            <div id="question-prompt-html" class="rich-content text-sm sm:text-[15.5px] text-slate-900 leading-relaxed"></div>
 
-            <!-- Area Interaksi Opsi / Input -->
-            <div id="question-interaction-area" class="space-y-3">
-              <!-- Diisi dinamis sesuai format PG_5 / PGK_TABEL / PGK_MULTI_2 / ISIAN_* -->
-            </div>
+            <!-- Area Interaksi 5 Format SNBT -->
+            <div id="question-interaction-area" class="space-y-3"></div>
 
             <!-- Tombol Kunci Jawaban (Soft Lock 4 Detik) -->
             <div id="question-lock-actions" class="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <p id="question-helper-hint" class="text-xs text-slate-500">
-                Pilih atau isi jawaban dengan teliti sebelum mengunci.
-              </p>
+              <p id="question-helper-hint" class="text-xs text-slate-500">Pilih 1 jawaban paling tepat.</p>
               <button
                 id="btn-lock-answer"
                 type="button"
                 disabled
                 class="min-h-[46px] px-6 py-2.5 rounded-xl font-bold text-sm transition bg-slate-200 text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0"
               >
-                Kunci Jawaban
+                Baca soal dulu (4d)...
               </button>
             </div>
 
-            <!-- Pembahasan Instan (Tampil setelah klik Kunci Jawaban) -->
+            <!-- Pembahasan Instan Setelah Kunci Jawaban -->
             <div id="instant-feedback-container" class="hidden space-y-4 pt-3 border-t border-slate-200">
-              <!-- Banner Benar / Salah + Status Tempo -->
-              <div id="feedback-banner" class="rounded-xl border p-4 space-y-1.5">
-                <!-- Diisi dinamis -->
-              </div>
+              <div id="feedback-banner" class="rounded-xl border p-4 space-y-1.5"></div>
 
-              <!-- Peringatan Ramah Format Ketat Isian (Jika konsep benar tapi format ketat salah) -->
+              <!-- Catatan Ramah Khusus Isian Format Ketat -->
               <div id="feedback-strict-note" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm text-amber-900 font-medium leading-relaxed">
                 Jawabanmu sebenarnya benar secara konsep, namun belum sesuai Format Ketat UTBK (cek spasi/huruf kecil/nol di depan). Yuk biasakan format tepat!
               </div>
 
-              <!-- Kotak Pembahasan Langkah Singkat -->
+              <!-- Kotak Pembahasan Singkat Highlight Merah -->
               <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
                 <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2.5">
                   <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-xs">&#128161;</span>
                   Pembahasan Singkat
                 </div>
-                <div id="feedback-explanation-html" class="explanation-box rich-content text-sm text-slate-800">
-                  <!-- HTML dari decodeUtf8Base64(variant.expB64) -->
-                </div>
+                <div id="feedback-explanation-html" class="explanation-box rich-content text-sm text-slate-800"></div>
               </div>
 
-              <!-- Tombol Lanjut -->
               <div class="flex justify-end pt-1">
                 <button
                   id="btn-next-question"
@@ -598,10 +648,11 @@
               </div>
             </div>
 
-            <!-- Pojok Kanan Bawah Kartu Soal: Atribusi Sumber + Varian -->
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 text-right">
-              <span id="question-source-label" class="text-[11px] text-slate-400 font-medium">Sumber: -</span>
-              <span id="question-variant-tag" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500"></span>
+            <!-- Pojok Kanan Bawah: Atribusi Sumber -->
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-end">
+              <span id="question-source-label" class="text-[11px] text-slate-400 font-medium text-right">
+                Sumber: Bank Soal Brain Academy
+              </span>
             </div>
           </div>
         </div>
@@ -707,37 +758,261 @@
       </div>
     </section>
 
+    <!-- ====================================================================
+         STATE 6: ARCHIVE QUIZ (MODE KERJAKAN SUSULAN ARSIP INTERAKTIF)
+    ===================================================================== -->
+    <section id="view-archive-quiz" class="hidden space-y-4">
+      <!-- Panel Pengerjaan Soal Arsip -->
+      <div id="archive-quiz-active-panel" class="space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="space-y-0.5 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">
+                  Susulan (+0 Poin Streak)
+                </span>
+                <span id="aq-meta-header" class="text-xs sm:text-sm font-extrabold text-slate-900">
+                  Susulan Arsip &bull; Soal 1/1
+                </span>
+              </div>
+              <p id="aq-topic-tag" class="text-xs text-slate-500 font-medium">Topik &mdash; Subtopik</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold">
+                <span>&#9201;</span>
+                <span id="aq-stopwatch-val">00:00</span>
+              </span>
+              <button id="btn-aq-exit" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                &larr; Beranda
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div id="aq-progress-bar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Area Soal Susulan Arsip (Mendukung Split-Screen jika ada passageHtml) -->
+        <div id="aq-workspace" class="grid grid-cols-1 gap-5">
+          <!-- Panel Wacana Opsional -->
+          <div id="aq-passage-col" class="hidden lg:col-span-6">
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden lg:sticky lg:top-20">
+              <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-700">
+                  <span>&#128214;</span> Wacana / Stimulus Bacaan
+                </span>
+                <span class="text-[11px] text-slate-500 font-medium">Arsip Latihan</span>
+              </div>
+              <div id="aq-passage-body" class="p-5 rich-content text-sm sm:text-[15px] text-slate-800 max-h-[55vh] lg:max-h-[72vh] overflow-y-auto passage-scroll"></div>
+            </div>
+          </div>
+
+          <!-- Panel Soal & Pembahasan Instan -->
+          <div id="aq-question-col" class="max-w-3xl w-full mx-auto">
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-xs p-5 sm:p-6 space-y-5">
+              <div class="flex items-center justify-between gap-2">
+                <span id="aq-format-badge" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold tracking-wide">
+                  Pilihan Ganda
+                </span>
+                <span class="text-[11px] text-slate-400 font-medium">Mode Belajar Mandiri</span>
+              </div>
+
+              <div id="aq-prompt-html" class="rich-content text-sm sm:text-[15.5px] text-slate-900 leading-relaxed"></div>
+
+              <div id="aq-interaction-area" class="space-y-3"></div>
+
+              <div id="aq-lock-actions" class="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <p id="aq-helper-hint" class="text-xs text-slate-500">Pilih atau isi jawaban lalu klik Kunci Jawaban.</p>
+                <button
+                  id="btn-aq-lock"
+                  type="button"
+                  disabled
+                  class="min-h-[46px] px-6 py-2.5 rounded-xl font-bold text-sm transition bg-slate-200 text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0"
+                >
+                  Kunci Jawaban
+                </button>
+              </div>
+
+              <!-- Pembahasan Instan Susulan Arsip -->
+              <div id="aq-feedback-container" class="hidden space-y-4 pt-3 border-t border-slate-200">
+                <div id="aq-feedback-banner" class="rounded-xl border p-4 space-y-1.5"></div>
+
+                <div id="aq-strict-note" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm text-amber-900 font-medium leading-relaxed">
+                  Jawabanmu sebenarnya benar secara konsep, namun belum sesuai Format Ketat UTBK (cek spasi/huruf kecil/nol di depan). Yuk biasakan format tepat!
+                </div>
+
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
+                  <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2.5">
+                    <span class="w-5 h-5 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center text-xs">&#128161;</span>
+                    Pembahasan Singkat
+                  </div>
+                  <div id="aq-explanation-html" class="explanation-box rich-content text-sm text-slate-800"></div>
+                </div>
+
+                <div class="flex justify-end pt-1">
+                  <button
+                    id="btn-aq-next"
+                    type="button"
+                    class="w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2"
+                  >
+                    <span id="btn-aq-next-label">Lanjut ke Soal Berikutnya &rarr;</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Ringkasan Hasil Susulan Arsip -->
+      <div id="archive-quiz-result-panel" class="hidden max-w-2xl mx-auto">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden">
+          <div class="bg-gradient-to-br from-amber-500 via-orange-500 to-amber-600 px-6 py-7 text-center text-white">
+            <div class="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur mx-auto flex items-center justify-center text-2xl mb-2.5">
+              &#9989;
+            </div>
+            <p id="aqr-subtitle" class="text-xs font-bold uppercase tracking-wider text-amber-100">Susulan Arsip Selesai</p>
+            <h1 id="aqr-title" class="text-2xl font-extrabold mt-1">Latihan Arsip Tuntas!</h1>
+            <p class="text-xs sm:text-sm text-white/95 mt-1.5 font-medium">
+              Tersimpan sebagai Susulan Arsip (+0 Poin Streak)
+            </p>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-3 gap-3">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-center">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Nilai</p>
+                <p id="aqr-score" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-center">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Benar</p>
+                <p id="aqr-correct" class="text-2xl font-extrabold text-emerald-900 mt-1">0/0</p>
+              </div>
+              <div class="rounded-xl bg-blue-50 border border-blue-200 p-3.5 text-center">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Durasi</p>
+                <p id="aqr-duration" class="text-2xl font-extrabold text-blue-900 mt-1">00:00</p>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Analisis Topik Latihan</p>
+              <p id="aqr-analysis" class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">-</p>
+            </div>
+
+            <div id="aqr-retry-box" class="hidden rounded-xl bg-red-50 border border-red-200 p-4 space-y-2.5">
+              <p id="aqr-retry-msg" class="text-xs sm:text-sm text-red-800 font-semibold"></p>
+              <button id="btn-aqr-retry" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition">
+                Coba Simpan Ulang ke Server
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 pt-1">
+              <button id="btn-aqr-review" type="button" class="flex-1 min-h-[46px] px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">
+                Lihat Pembahasan Lengkap (Review)
+              </button>
+              <button id="btn-aqr-dashboard" type="button" class="flex-1 min-h-[46px] px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+                Kembali ke Beranda
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         STATE 7: ARCHIVE REVIEW (MODE PEMBAHASAN ARSIP WEB-ONLY ANTI-COPY)
+    ===================================================================== -->
+    <section id="view-archive-review" class="hidden space-y-5">
+      <!-- Header Sticky Review Arsip -->
+      <div class="sticky top-16 z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
+              <span>&#128274;</span> MODE PEMBAHASAN ARSIP
+            </span>
+            <span id="ar-periode" class="text-xs font-semibold text-slate-500">Periode</span>
+          </div>
+          <h1 id="ar-title" class="text-base sm:text-lg font-extrabold text-slate-900">Pembahasan Arsip</h1>
+        </div>
+        <button id="btn-ar-back" type="button" class="self-start md:self-center px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition shrink-0">
+          &larr; Kembali ke Beranda
+        </button>
+      </div>
+
+      <!-- Kartu Ringkasan Riwayat Siswa -->
+      <div id="ar-summary-card" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+
+      <!-- Navigasi Lompat Nomor Soal Horizontal -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2">
+        <p class="text-xs font-bold text-slate-600">Lompat ke Nomor Soal:</p>
+        <div id="ar-jump-nav" class="flex flex-wrap gap-1.5">
+          <!-- Tombol nomor 1..N -->
+        </div>
+      </div>
+
+      <!-- Daftar Soal & Pembahasan Lengkap -->
+      <div id="ar-question-list" class="space-y-5">
+        <!-- Diisi dinamis oleh JS -->
+      </div>
+    </section>
+
   </main>
 
   <!-- ========================================================================
-       FOOTER RESMI (9pt)
+       FOOTER RESMI PORTAL (9pt)
   ========================================================================= -->
-  <footer class="mt-auto border-t border-slate-200 bg-white py-4 px-4 text-center text-slate-500" style="font-size: 9pt;">
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-slate-500 mt-auto" style="font-size: 9pt;">
     Copyright &copy; 2026 Brain Academy Bogor Permata. All rights reserved.
   </footer>
 
   <!-- ========================================================================
-       MODAL PERINGATAN FOKUS / KELUAR TAB (NON-TERMINATE)
+       CANVAS OVERLAY ANIMASI FIREWORKS POIN STREAK (POINTER-EVENTS-NONE)
+  ========================================================================= -->
+  <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden"></canvas>
+
+  <!-- ========================================================================
+       MODAL PERINGATAN KELUAR TAB PR RUMAH (TANPA AUTO-TERMINATE)
   ========================================================================= -->
   <div id="modal-blur-warning" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-amber-200 overflow-hidden">
-      <div class="bg-amber-500 px-5 py-4 text-white flex items-center gap-3">
-        <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-xl">&#9888;&#65039;</span>
+      <div class="bg-amber-50 border-b border-amber-200 px-6 py-4 flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">&#9888;&#65039;</span>
         <div>
-          <h3 class="font-extrabold text-base leading-tight">Peringatan Fokus Latihan</h3>
-          <p class="text-xs text-amber-100">Latihan tetap berlanjut &mdash; tidak dihentikan</p>
+          <h3 class="text-base font-extrabold text-amber-950">Peringatan Fokus Latihan</h3>
+          <p class="text-xs text-amber-800 font-medium">Total keluar tab: <strong id="modal-blur-stats">1x (0.0 detik)</strong></p>
         </div>
       </div>
-      <div class="p-5 space-y-4">
-        <p id="modal-blur-message" class="text-sm text-slate-700 leading-relaxed font-medium">
-          <!-- Diisi dinamis -->
-        </p>
-        <div class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
-          Total perpindahan fokus terdeteksi pada misi ini: <strong id="modal-blur-stats" class="text-slate-800">1x (3.0 detik)</strong>.
-        </div>
-        <button id="btn-close-blur-modal" type="button" class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
+      <div class="p-6 space-y-5">
+        <p id="modal-blur-message" class="text-sm text-slate-700 leading-relaxed font-medium"></p>
+        <button id="btn-close-blur-modal" type="button" class="w-full min-h-[46px] px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition">
           Saya Mengerti &amp; Lanjutkan Latihan
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL DETAIL ARSIP (100% WEB-ONLY — TANPA LINK LAMA)
+  ========================================================================= -->
+  <div id="modal-arsip-detail" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-slate-900 to-blue-900 px-5 py-4 text-white flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p id="mad-periode" class="text-[11px] font-semibold text-blue-200">Periode</p>
+          <h3 id="mad-title" class="text-base sm:text-lg font-extrabold leading-snug mt-0.5">Subjek &bull; Kode</h3>
+        </div>
+        <button id="btn-close-arsip-modal" type="button" aria-label="Tutup" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm font-bold shrink-0 transition">
+          &#10005;
+        </button>
+      </div>
+      <div id="mad-body" class="p-5 space-y-4 overflow-y-auto passage-scroll">
+        <!-- Diisi dinamis sesuai Cabang A / B / C -->
+      </div>
+      <div id="mad-footer" class="px-5 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+        <!-- Diisi dinamis (100% Web-Only tanpa tautan eksternal) -->
       </div>
     </div>
   </div>
@@ -817,13 +1092,15 @@
         DASHBOARD: "view-dashboard",
         MISSION: "view-mission",
         MISSION_RESULT: "view-result",
-        REVIEW: "view-review"
+        REVIEW: "view-review",
+        ARCHIVE_QUIZ: "view-archive-quiz",
+        ARCHIVE_REVIEW: "view-archive-review"
       };
 
       /* ======================================================================
          2. GLOBAL APPLICATION STATE
       ====================================================================== */
-      let appState = "BOOT"; // BOOT | LOGIN | DASHBOARD | MISSION | MISSION_RESULT | REVIEW
+      let appState = "BOOT"; // BOOT | LOGIN | DASHBOARD | MISSION | MISSION_RESULT | REVIEW | ARCHIVE_QUIZ | ARCHIVE_REVIEW
 
       const portalData = {
         credentials: null,       // { nama_input, kode_verifikasi }
@@ -831,6 +1108,8 @@
         daftarMinggu: [],        // Array misi dinamis dari Tab Daftar_Minggu
         riwayatMisiMap: {},      // Map mission_id -> riwayat objek
         usedItemIds: new Set(),  // Set item_id yang sudah pernah dikerjakan
+        arsipKatalog: [],        // 35 katalog arsip Juli-Desember (tanpa link lama)
+        arsipSiswa: { total_selesai: 0, rata_nilai: 0, items: {} },
         serverClockOffsetMs: 0,  // server_now_ms - Date.now()
         clockIntervalId: null
       };
@@ -840,6 +1119,16 @@
 
       // State sesi misi aktif
       let missionState = null;
+
+      // State sesi Susulan Arsip Interaktif (ARCHIVE_QUIZ)
+      let archiveQuizState = null;
+
+      // State Mode Review Arsip (ARCHIVE_REVIEW)
+      let archiveReviewState = {
+        catalogItem: null,
+        bank: null,
+        record: null
+      };
 
       // State hasil misi terakhir (untuk MISSION_RESULT & retry)
       let lastMissionResult = null;
@@ -894,6 +1183,30 @@
             return "";
           }
         }
+      }
+
+      /**
+       * Helper aman membaca kunci jawaban soal arsip (ansB64 -> fallback correctAnswer).
+       */
+      function getArsipAnswer(q) {
+        if (!q) return "";
+        if (q.ansB64 && typeof q.ansB64 === "string") {
+          const decoded = decodeUtf8Base64(q.ansB64);
+          if (decoded !== "") return decoded;
+        }
+        return q.correctAnswer != null ? String(q.correctAnswer) : "";
+      }
+
+      /**
+       * Helper aman membaca HTML pembahasan soal arsip (expB64 -> fallback expHtml).
+       */
+      function getArsipExpHtml(q) {
+        if (!q) return "";
+        if (q.expB64 && typeof q.expB64 === "string") {
+          const decoded = decodeUtf8Base64(q.expB64);
+          if (decoded !== "") return decoded;
+        }
+        return q.expHtml ? String(q.expHtml) : "";
       }
 
       /**
@@ -1700,6 +2013,34 @@
           });
         });
 
+        // Normalisasi katalog & riwayat arsip Juli-Desember (100% Web-Only)
+        const rawArsipKatalog = Array.isArray(resp.arsip_katalog) ? resp.arsip_katalog : [];
+        portalData.arsipKatalog = rawArsipKatalog
+          .map(function (it, idx) {
+            return {
+              urutan: Number(it.urutan) || (idx + 1),
+              kode_arsip: String(it.kode_arsip || "").trim(),
+              periode: String(it.periode || "").trim(),
+              tanggal_singkat: String(it.tanggal_singkat || "").trim(),
+              subjek: String(it.subjek || "").trim(),
+              label_pendek: String(it.label_pendek || it.kode_arsip || "").trim(),
+              file_arsip_js: String(it.file_arsip_js || "").trim()
+            };
+          })
+          .filter(function (it) { return !!it.kode_arsip; })
+          .sort(function (a, b) { return a.urutan - b.urutan; });
+
+        const rawArsipSiswa = (resp.arsip_siswa && typeof resp.arsip_siswa === "object")
+          ? resp.arsip_siswa
+          : { total_selesai: 0, rata_nilai: 0, items: {} };
+        portalData.arsipSiswa = {
+          total_selesai: Number(rawArsipSiswa.total_selesai) || 0,
+          rata_nilai: Number(rawArsipSiswa.rata_nilai) || 0,
+          items: (rawArsipSiswa.items && typeof rawArsipSiswa.items === "object" && !Array.isArray(rawArsipSiswa.items))
+            ? rawArsipSiswa.items
+            : {}
+        };
+
         // Simpan kredensial seragam { nama_input, kode_verifikasi } ke localStorage
         saveStoredCredentials(portalData.credentials.nama_input, portalData.credentials.kode_verifikasi);
       }
@@ -1720,8 +2061,8 @@
           stopStreakFireworks();
         }
 
-        // Proteksi anti-copy aktif khusus di Mode Review
-        if (resolvedState === "REVIEW") {
+        // Proteksi anti-copy aktif khusus di Mode Review (New Version & Arsip)
+        if (resolvedState === "REVIEW" || resolvedState === "ARCHIVE_REVIEW") {
           document.body.classList.add("review-protected");
         } else {
           document.body.classList.remove("review-protected");
@@ -1734,6 +2075,12 @@
         }
         if (resolvedState !== "MISSION") {
           blurStartMs = null;
+        }
+
+        // Bersihkan timer stopwatch arsip bila keluar dari ARCHIVE_QUIZ
+        if (resolvedState !== "ARCHIVE_QUIZ" && archiveQuizState && archiveQuizState.timerIntervalId) {
+          clearInterval(archiveQuizState.timerIntervalId);
+          archiveQuizState.timerIntervalId = null;
         }
 
         // Sembunyikan semua view kecuali target yang valid (anti-blank screen)
@@ -1763,6 +2110,22 @@
             <span class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-100">
               SNBT 2027
             </span>
+          `;
+          return;
+        }
+
+        if (appState === "ARCHIVE_QUIZ" && archiveQuizState) {
+          const totalQ = archiveQuizState.items.length || 1;
+          const idxShow = Math.min(totalQ, archiveQuizState.currentIndex + 1);
+          container.innerHTML = `
+            <div class="flex items-center gap-1.5 sm:gap-2">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] sm:text-xs font-extrabold">
+                Susulan Arsip &bull; ${escapeHtml(archiveQuizState.catalogItem.kode_arsip)}
+              </span>
+              <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+                Soal ${idxShow}/${totalQ}
+              </span>
+            </div>
           `;
           return;
         }
@@ -1974,6 +2337,8 @@
         portalData.daftarMinggu = [];
         portalData.riwayatMisiMap = {};
         portalData.usedItemIds = new Set();
+        portalData.arsipKatalog = [];
+        portalData.arsipSiswa = { total_selesai: 0, rata_nilai: 0, items: {} };
         if (portalData.clockIntervalId) {
           clearInterval(portalData.clockIntervalId);
           portalData.clockIntervalId = null;
@@ -2055,7 +2420,10 @@
         document.getElementById("stat-misi-tuntas").textContent = completedCount + " / " + openOrDoneCount;
         document.getElementById("stat-avg-accuracy").textContent = avgAcc + "%";
 
-        // B. Render Activity Tracker Grid (urut kronologis)
+        // B1. Render Segmen 1 Arsip Juli-Desember 2026 (jika katalog tersedia)
+        renderArsipDashboardSection();
+
+        // B2. Render Activity Tracker Grid New Version (urut kronologis)
         const trackerContainer = document.getElementById("activity-tracker-grid");
         trackerContainer.innerHTML = "";
 
@@ -2322,6 +2690,1165 @@
 
           weeksContainer.appendChild(weekSection);
         });
+      }
+
+      /* ======================================================================
+         9B. INTEGRASI 35 ARSIP JULI-DESEMBER (100% WEB-ONLY, MODAL, SUSULAN, REVIEW)
+      ====================================================================== */
+      function renderArsipDashboardSection() {
+        const katalog = portalData.arsipKatalog || [];
+        const arsipSiswa = portalData.arsipSiswa || { total_selesai: 0, rata_nilai: 0, items: {} };
+        const itemsMap = arsipSiswa.items || {};
+
+        const segmentEl = document.getElementById("arsip-tracker-segment");
+        const newVerHeading = document.getElementById("newver-tracker-heading");
+        const accordionWrap = document.getElementById("arsip-accordion-wrapper");
+
+        if (katalog.length === 0) {
+          if (segmentEl) segmentEl.classList.add("hidden");
+          if (accordionWrap) accordionWrap.classList.add("hidden");
+          if (newVerHeading) newVerHeading.textContent = "Progres Aktivitas Misi";
+          return;
+        }
+
+        if (segmentEl) segmentEl.classList.remove("hidden");
+        if (accordionWrap) accordionWrap.classList.remove("hidden");
+        if (newVerHeading) {
+          newVerHeading.textContent = "New Version: Latihan Adaptif 5 Level (Mulai 21 Des 2026)";
+        }
+
+        const totalKatalog = katalog.length;
+        const doneCount = katalog.filter(function (k) { return !!itemsMap[k.kode_arsip]; }).length;
+        const displayTotalSelesai = doneCount > 0 ? doneCount : (Number(arsipSiswa.total_selesai) || 0);
+        const displayRata = Number(arsipSiswa.rata_nilai) || 0;
+        const pctBar = totalKatalog > 0 ? Math.min(100, Math.round((displayTotalSelesai / totalKatalog) * 100)) : 0;
+
+        document.getElementById("arsip-tracker-heading").textContent =
+          `Jejak Latihan Juli–Desember 2026 (${displayTotalSelesai}/${totalKatalog} Selesai • Rata-Rata ${displayRata})`;
+        document.getElementById("arsip-progress-bar-fill").style.width = pctBar + "%";
+
+        // Render 35 kotak kompak berurutan kronologis
+        const gridEl = document.getElementById("arsip-tracker-grid");
+        gridEl.innerHTML = "";
+
+        katalog.forEach(function (item) {
+          const rec = itemsMap[item.kode_arsip] || null;
+          const hasWebFile = !!item.file_arsip_js;
+
+          let boxCls = "bg-slate-200 hover:bg-slate-300 text-slate-600";
+          let statusTip = "Belum Dikerjakan" + (hasWebFile ? " • Siap dikerjakan susulan di web" : " • Segera tersedia di web");
+
+          if (rec) {
+            const nilai = Number(rec.n) || 0;
+            if (Number(rec.s) === 1) {
+              boxCls = "bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-xs";
+              statusTip = `Nilai: ${nilai} (Susulan Arsip)`;
+            } else if (nilai >= 80) {
+              boxCls = "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs";
+              statusTip = `Nilai: ${nilai} (Tuntas)`;
+            } else {
+              boxCls = "bg-emerald-400 hover:bg-emerald-500 text-emerald-950 shadow-xs";
+              statusTip = `Nilai: ${nilai} (Tuntas)`;
+            }
+          }
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.title = `${item.periode} • ${item.subjek} (${item.kode_arsip}) • ${statusTip}`;
+          btn.className = `relative w-12 h-11 sm:w-[52px] sm:h-12 rounded-xl flex flex-col items-center justify-center leading-tight transition focus:outline-none focus:ring-2 focus:ring-blue-400 ${boxCls}`;
+
+          const dotHtml = (!rec && hasWebFile)
+            ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-blue-500" title="Siap dikerjakan susulan di web!"></span>'
+            : "";
+          const subLine = rec
+            ? `<span class="text-[9px] font-bold opacity-90">${escapeHtml(String(rec.n))}</span>`
+            : `<span class="text-[8.5px] font-medium opacity-75 truncate max-w-[44px]">${escapeHtml(item.tanggal_singkat || "-")}</span>`;
+
+          btn.innerHTML = `
+            ${dotHtml}
+            <span class="text-[10px] font-extrabold tracking-tight truncate max-w-[46px]">${escapeHtml(item.label_pendek)}</span>
+            ${subLine}
+          `;
+
+          btn.addEventListener("click", function () {
+            openArsipDetailModal(item);
+          });
+
+          gridEl.appendChild(btn);
+        });
+
+        // Render Accordion Opsional Daftar Arsip Juli-Desember
+        document.getElementById("arsip-accordion-title").textContent =
+          `Daftar Arsip Juli–Desember (${totalKatalog} Latihan)`;
+
+        const accBody = document.getElementById("arsip-accordion-body");
+        accBody.innerHTML = "";
+
+        katalog.forEach(function (item) {
+          const rec = itemsMap[item.kode_arsip] || null;
+          const hasWebFile = !!item.file_arsip_js;
+
+          const row = document.createElement("div");
+          row.className = "px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/70 transition";
+
+          let statusBadge = "";
+          let actionHtml = "";
+
+          if (rec) {
+            const isSusulan = Number(rec.s) === 1;
+            const pillCls = isSusulan
+              ? "bg-amber-100 text-amber-800"
+              : (Number(rec.n) >= 80 ? "bg-emerald-100 text-emerald-800" : "bg-teal-100 text-teal-800");
+            statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${pillCls}">${isSusulan ? "Susulan Arsip" : "Tuntas"} &bull; Nilai ${escapeHtml(String(rec.n))}</span>`;
+
+            if (hasWebFile) {
+              actionHtml = `<button type="button" data-arsip-act="review" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shrink-0">Review Pembahasan</button>`;
+            } else {
+              actionHtml = `<span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0">Tuntas &bull; Pembahasan Web Disiapkan</span>`;
+            }
+          } else {
+            statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">Belum Dikerjakan</span>`;
+            if (hasWebFile) {
+              actionHtml = `<button type="button" data-arsip-act="quiz" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0">Kerjakan Susulan</button>`;
+            } else {
+              actionHtml = `<span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-[11px] font-semibold shrink-0">Segera Tersedia di Web</span>`;
+            }
+          }
+
+          row.innerHTML = `
+            <div class="min-w-0 space-y-1 cursor-pointer" data-arsip-act="detail">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">#${item.urutan}</span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(item.subjek)} (${escapeHtml(item.kode_arsip)})</span>
+                ${statusBadge}
+              </div>
+              <p class="text-[11px] text-slate-500">${escapeHtml(item.periode)}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">${actionHtml}</div>
+          `;
+
+          const detailTrigger = row.querySelector('[data-arsip-act="detail"]');
+          if (detailTrigger) {
+            detailTrigger.addEventListener("click", function () {
+              openArsipDetailModal(item);
+            });
+          }
+          const revBtn = row.querySelector('[data-arsip-act="review"]');
+          if (revBtn) {
+            revBtn.addEventListener("click", function () {
+              openArsipReviewMode(item, rec);
+            });
+          }
+          const quizBtn = row.querySelector('[data-arsip-act="quiz"]');
+          if (quizBtn) {
+            quizBtn.addEventListener("click", function () {
+              startArsipQuizFlow(item);
+            });
+          }
+
+          accBody.appendChild(row);
+        });
+      }
+
+      function closeArsipDetailModal() {
+        const modal = document.getElementById("modal-arsip-detail");
+        if (modal) modal.classList.add("hidden");
+      }
+
+      function openArsipDetailModal(item) {
+        if (!item) return;
+        const itemsMap = (portalData.arsipSiswa && portalData.arsipSiswa.items) || {};
+        const rec = itemsMap[item.kode_arsip] || null;
+        const hasWebFile = !!item.file_arsip_js;
+
+        document.getElementById("mad-periode").textContent = item.periode || "Arsip Juli–Desember 2026";
+        document.getElementById("mad-title").textContent = `${item.subjek} • ${item.kode_arsip}`;
+
+        const bodyEl = document.getElementById("mad-body");
+        const footerEl = document.getElementById("mad-footer");
+        bodyEl.innerHTML = "";
+        footerEl.innerHTML = "";
+
+        if (rec) {
+          // CABANG A: Siswa SUDAH Mengerjakan (riwayat lama atau susulan web)
+          const isSusulan = Number(rec.s) === 1;
+          const badgeSusulan = isSusulan
+            ? `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold"><span>&#9203;</span> Susulan Arsip (+0 Poin Streak)</div>`
+            : `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold"><span>&#10003;</span> Selesai pada Periodenya</div>`;
+
+          bodyEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              ${badgeSusulan}
+              ${rec.t ? `<span class="text-[11px] text-slate-500 font-medium">Tercatat: ${escapeHtml(String(rec.t))}</span>` : ""}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Nilai</p>
+                <p class="text-xl font-extrabold text-slate-900 mt-0.5">${escapeHtml(String(rec.n != null ? rec.n : "-"))}</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Durasi</p>
+                <p class="text-base font-extrabold text-slate-900 mt-1">${escapeHtml(String(rec.d || "-"))}</p>
+              </div>
+              <div class="rounded-xl bg-blue-50 border border-blue-200 p-3 text-center">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Kategori</p>
+                <p class="text-xs font-bold text-blue-950 mt-1 leading-snug">${escapeHtml(String(rec.k || "-"))}</p>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Analisis Topik Latihan</p>
+              <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(String(rec.a || "Analisis topik tidak tersedia."))}</p>
+            </div>
+          `;
+
+          if (hasWebFile) {
+            footerEl.innerHTML = `
+              <button type="button" id="btn-mad-close-secondary" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-bold transition">Tutup</button>
+              <button type="button" id="btn-mad-open-review" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+                Buka Pembahasan di Web (Soal per Soal) &rarr;
+              </button>
+            `;
+            document.getElementById("btn-mad-close-secondary").addEventListener("click", closeArsipDetailModal);
+            document.getElementById("btn-mad-open-review").addEventListener("click", function () {
+              closeArsipDetailModal();
+              openArsipReviewMode(item, rec);
+            });
+          } else {
+            footerEl.innerHTML = `
+              <div class="w-full rounded-xl bg-blue-50/70 border border-blue-200/80 px-4 py-3 text-xs sm:text-sm text-slate-700 font-medium text-center">
+                Pembahasan soal-per-soal di web sedang disiapkan.
+              </div>
+            `;
+          }
+        } else if (hasWebFile) {
+          // CABANG B: Siswa BELUM Mengerjakan & file_arsip_js SUDAH tersedia
+          bodyEl.innerHTML = `
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-200/80 text-amber-950 text-[11px] font-extrabold">
+                <span>&#9889;</span> Siap Dikerjakan Susulan di Web
+              </div>
+              <p class="text-sm text-amber-950 leading-relaxed font-medium">
+                Kamu belum mengerjakan latihan pada periode ini. Yuk kerjakan sebagai Susulan Arsip untuk melengkapi progresmu dan membuka pembahasan soal-per-soal! (Status: Susulan &gt; 2 Minggu &bull; +0 Poin Streak).
+              </p>
+            </div>
+          `;
+          footerEl.innerHTML = `
+            <button type="button" id="btn-mad-close-secondary" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs sm:text-sm font-bold transition">Nanti Saja</button>
+            <button type="button" id="btn-mad-start-quiz" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+              Kerjakan Susulan Sekarang &rarr;
+            </button>
+          `;
+          document.getElementById("btn-mad-close-secondary").addEventListener("click", closeArsipDetailModal);
+          document.getElementById("btn-mad-start-quiz").addEventListener("click", function () {
+            closeArsipDetailModal();
+            startArsipQuizFlow(item);
+          });
+        } else {
+          // CABANG C: Siswa BELUM Mengerjakan & file_arsip_js MASIH kosong (100% tanpa link lama)
+          bodyEl.innerHTML = `
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 text-center space-y-2">
+              <div class="w-11 h-11 rounded-2xl bg-slate-200/80 text-slate-600 mx-auto flex items-center justify-center text-xl">
+                &#9203;
+              </div>
+              <p class="text-sm font-bold text-slate-800">Segera tersedia untuk dikerjakan susulan di web.</p>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                Tim akademik sedang menyiapkan paket soal interaktif dan pembahasan web untuk latihan arsip ini.
+              </p>
+            </div>
+          `;
+          footerEl.innerHTML = `
+            <button type="button" id="btn-mad-close-secondary" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition">Mengerti</button>
+          `;
+          document.getElementById("btn-mad-close-secondary").addEventListener("click", closeArsipDetailModal);
+        }
+
+        document.getElementById("modal-arsip-detail").classList.remove("hidden");
+      }
+
+      function resolveArsipBank(kodeArsip) {
+        const banks = window.ARSIP_BANK || {};
+        if (banks[kodeArsip]) return banks[kodeArsip];
+        const target = String(kodeArsip || "").trim().toUpperCase();
+        const keys = Object.keys(banks);
+        for (let i = 0; i < keys.length; i++) {
+          const b = banks[keys[i]];
+          if (keys[i].toUpperCase() === target || (b && String(b.kode_arsip || "").toUpperCase() === target)) {
+            return b;
+          }
+        }
+        return null;
+      }
+
+      /* ======================================================================
+         9C. MODE KERJAKAN SUSULAN ARSIP INTERAKTIF (#view-archive-quiz)
+      ====================================================================== */
+      async function startArsipQuizFlow(catalogItem) {
+        if (!catalogItem || !catalogItem.file_arsip_js) return;
+
+        // Jika ternyata sudah punya riwayat, langsung arahkan ke Mode Review Arsip
+        const existingRec = portalData.arsipSiswa && portalData.arsipSiswa.items && portalData.arsipSiswa.items[catalogItem.kode_arsip];
+        if (existingRec) {
+          openArsipReviewMode(catalogItem, existingRec);
+          return;
+        }
+
+        showLoading(
+          "Menyiapkan Susulan Arsip " + catalogItem.kode_arsip + "...",
+          "Memuat file soal " + catalogItem.file_arsip_js
+        );
+
+        try {
+          await loadScriptOnce(catalogItem.file_arsip_js);
+          const bank = resolveArsipBank(catalogItem.kode_arsip);
+          if (!bank || !Array.isArray(bank.items) || bank.items.length === 0) {
+            throw new Error("Bank soal arsip " + catalogItem.kode_arsip + " tidak ditemukan di dalam " + catalogItem.file_arsip_js + ".");
+          }
+
+          archiveQuizState = {
+            catalogItem: catalogItem,
+            bank: bank,
+            items: bank.items.slice(),
+            currentIndex: 0,
+            currentSelection: null,
+            isLocked: false,
+            isSubmitting: false,
+            startMs: Date.now(),
+            timerIntervalId: null,
+            logs: [],
+            lastPayload: null
+          };
+
+          hideLoading();
+          document.getElementById("archive-quiz-active-panel").classList.remove("hidden");
+          document.getElementById("archive-quiz-result-panel").classList.add("hidden");
+          switchView("ARCHIVE_QUIZ");
+          startArsipStopwatch();
+          renderArsipQuizQuestion(0);
+        } catch (err) {
+          hideLoading();
+          await showDialogModal({
+            title: "Gagal Memuat Susulan Arsip",
+            message: err.message || "Terjadi kendala saat memuat file arsip.",
+            okText: "Tutup",
+            hideCancel: true
+          });
+        }
+      }
+
+      function startArsipStopwatch() {
+        if (!archiveQuizState) return;
+        if (archiveQuizState.timerIntervalId) {
+          clearInterval(archiveQuizState.timerIntervalId);
+        }
+        function tick() {
+          if (!archiveQuizState || appState !== "ARCHIVE_QUIZ") return;
+          const sec = Math.floor((Date.now() - archiveQuizState.startMs) / 1000);
+          const el = document.getElementById("aq-stopwatch-val");
+          if (el) el.textContent = formatMmSs(sec);
+        }
+        tick();
+        archiveQuizState.timerIntervalId = setInterval(tick, 500);
+      }
+
+      function renderArsipQuizQuestion(idx) {
+        if (!archiveQuizState) return;
+        const q = archiveQuizState.items[idx];
+        const total = archiveQuizState.items.length;
+
+        archiveQuizState.currentIndex = idx;
+        archiveQuizState.currentSelection = null;
+        archiveQuizState.isLocked = false;
+
+        renderHeaderRight();
+
+        const titleStr = archiveQuizState.bank.title || archiveQuizState.catalogItem.subjek;
+        document.getElementById("aq-meta-header").textContent =
+          `Susulan Arsip • ${titleStr} • Soal ${idx + 1}/${total}`;
+        document.getElementById("aq-topic-tag").textContent =
+          `${q.topik || "Umum"}${q.subtopik ? " — " + q.subtopik : ""}`;
+        document.getElementById("aq-progress-bar").style.width =
+          Math.round(((idx + 1) / total) * 100) + "%";
+
+        const workspace = document.getElementById("aq-workspace");
+        const passageCol = document.getElementById("aq-passage-col");
+        const questionCol = document.getElementById("aq-question-col");
+
+        if (q.passageHtml && String(q.passageHtml).trim()) {
+          workspace.className = "grid grid-cols-1 lg:grid-cols-12 gap-5 items-start";
+          passageCol.classList.remove("hidden");
+          questionCol.className = "lg:col-span-6 w-full";
+          const pBody = document.getElementById("aq-passage-body");
+          pBody.innerHTML = q.passageHtml;
+          pBody.scrollTop = 0;
+          renderMathJax(pBody);
+        } else {
+          workspace.className = "grid grid-cols-1 gap-5";
+          passageCol.classList.add("hidden");
+          questionCol.className = "max-w-3xl w-full mx-auto";
+        }
+
+        const formatLabels = {
+          PG_5: "Pilihan Ganda (Pilih 1 Jawaban)",
+          PGK_TABEL: "PG Kompleks Tabel",
+          PGK_MULTI_2: "PG Kompleks Multi-Pilih (Pilih Tepat 2)",
+          ISIAN_ANGKA: "Isian Singkat Angka (Format Ketat)",
+          ISIAN_KATA: "Isian Singkat Kata (Format Ketat)"
+        };
+        document.getElementById("aq-format-badge").textContent = formatLabels[q.format] || q.format || "Pilihan Ganda";
+        document.getElementById("aq-prompt-html").innerHTML = q.promptHtml || "";
+
+        document.getElementById("aq-feedback-container").classList.add("hidden");
+        document.getElementById("aq-strict-note").classList.add("hidden");
+        document.getElementById("aq-lock-actions").classList.remove("hidden");
+
+        renderArsipQuizInteraction(q);
+        renderMathJax(questionCol);
+        updateArsipLockButton();
+      }
+
+      function renderArsipQuizInteraction(q) {
+        const container = document.getElementById("aq-interaction-area");
+        const hintEl = document.getElementById("aq-helper-hint");
+        container.innerHTML = "";
+        const format = q.format || "PG_5";
+
+        if (format === "PG_5") {
+          hintEl.textContent = "Pilih 1 jawaban paling tepat.";
+          archiveQuizState.currentSelection = null;
+          const letters = ["A", "B", "C", "D", "E", "F"];
+          (q.options || []).forEach(function (opt, i) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.dataset.optId = opt.id;
+            btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition flex items-start gap-3";
+            btn.innerHTML = `
+              <span class="aq-opt-letter w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${escapeHtml(opt.label || letters[i] || String(i + 1))}</span>
+              <span class="rich-content text-sm text-slate-800 flex-1 leading-relaxed">${opt.html || ""}</span>
+            `;
+            btn.addEventListener("click", function () {
+              if (archiveQuizState.isLocked) return;
+              archiveQuizState.currentSelection = opt.id;
+              container.querySelectorAll(".aq-pg-btn").forEach(function (el) {
+                const sel = el.dataset.optId === opt.id;
+                el.classList.toggle("border-blue-600", sel);
+                el.classList.toggle("bg-blue-50", sel);
+                el.classList.toggle("border-slate-200", !sel);
+                const b = el.querySelector(".aq-opt-letter");
+                if (b) {
+                  b.classList.toggle("bg-blue-600", sel);
+                  b.classList.toggle("text-white", sel);
+                  b.classList.toggle("bg-slate-100", !sel);
+                  b.classList.toggle("text-slate-700", !sel);
+                }
+              });
+              updateArsipLockButton();
+            });
+            container.appendChild(btn);
+          });
+          return;
+        }
+
+        if (format === "PGK_TABEL") {
+          hintEl.textContent = "Pilih 1 kolom pada setiap baris pernyataan.";
+          archiveQuizState.currentSelection = {};
+          const colLabels = Array.isArray(q.colLabels) && q.colLabels.length >= 2 ? q.colLabels : ["Benar", "Salah"];
+          const colCodes = Array.isArray(q.colCodes) && q.colCodes.length >= 2 ? q.colCodes : ["B", "S"];
+
+          const tableWrap = document.createElement("div");
+          tableWrap.className = "overflow-x-auto rounded-xl border border-slate-200";
+          const table = document.createElement("table");
+          table.className = "w-full text-sm border-collapse";
+          table.innerHTML = `
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs font-bold uppercase">
+                <th class="p-3 text-left border-b border-slate-200">Pernyataan</th>
+                <th class="p-3 text-center border-b border-l border-slate-200 w-24 sm:w-28">${escapeHtml(colLabels[0])}</th>
+                <th class="p-3 text-center border-b border-l border-slate-200 w-24 sm:w-28">${escapeHtml(colLabels[1])}</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          `;
+          const tbody = table.querySelector("tbody");
+          (q.rows || []).forEach(function (row, idx) {
+            const tr = document.createElement("tr");
+            tr.dataset.rowId = row.id;
+            tr.className = idx % 2 === 0 ? "bg-white" : "bg-slate-50/50";
+            tr.innerHTML = `
+              <td class="p-3.5 border-b border-slate-200 rich-content text-slate-800 align-middle leading-relaxed">${row.html || ""}</td>
+              <td class="p-3 border-b border-l border-slate-200 text-center align-middle">
+                <label class="inline-flex items-center justify-center w-10 h-10 rounded-xl cursor-pointer hover:bg-blue-50 transition">
+                  <input type="radio" name="aq_pgk_${escapeHtml(row.id)}" value="${escapeHtml(colCodes[0])}" class="w-5 h-5 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                </label>
+              </td>
+              <td class="p-3 border-b border-l border-slate-200 text-center align-middle">
+                <label class="inline-flex items-center justify-center w-10 h-10 rounded-xl cursor-pointer hover:bg-blue-50 transition">
+                  <input type="radio" name="aq_pgk_${escapeHtml(row.id)}" value="${escapeHtml(colCodes[1])}" class="w-5 h-5 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                </label>
+              </td>
+            `;
+            tr.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+              radio.addEventListener("change", function () {
+                if (archiveQuizState.isLocked) return;
+                archiveQuizState.currentSelection[row.id] = radio.value;
+                updateArsipLockButton();
+              });
+            });
+            tbody.appendChild(tr);
+          });
+          tableWrap.appendChild(table);
+          container.appendChild(tableWrap);
+          return;
+        }
+
+        if (format === "PGK_MULTI_2") {
+          hintEl.textContent = "Pilih TEPAT 2 pernyataan yang benar (0/2 terpilih).";
+          archiveQuizState.currentSelection = new Set();
+          (q.options || []).forEach(function (opt) {
+            const label = document.createElement("label");
+            label.dataset.optId = opt.id;
+            label.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition flex items-start gap-3 cursor-pointer";
+            label.innerHTML = `
+              <input type="checkbox" value="${escapeHtml(opt.id)}" class="mt-1 w-5 h-5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0 cursor-pointer">
+              <span class="rich-content text-sm text-slate-800 flex-1 leading-relaxed">${opt.html || ""}</span>
+            `;
+            const cb = label.querySelector('input[type="checkbox"]');
+            cb.addEventListener("change", function () {
+              if (archiveQuizState.isLocked) {
+                cb.checked = archiveQuizState.currentSelection.has(opt.id);
+                return;
+              }
+              if (cb.checked) {
+                if (archiveQuizState.currentSelection.size >= 2) {
+                  cb.checked = false;
+                  showToast("Pilih tepat 2 pernyataan saja.", "warning");
+                  return;
+                }
+                archiveQuizState.currentSelection.add(opt.id);
+              } else {
+                archiveQuizState.currentSelection.delete(opt.id);
+              }
+              label.classList.toggle("border-blue-600", cb.checked);
+              label.classList.toggle("bg-blue-50", cb.checked);
+              label.classList.toggle("border-slate-200", !cb.checked);
+              hintEl.textContent = `Pilih TEPAT 2 pernyataan yang benar (${archiveQuizState.currentSelection.size}/2 terpilih).`;
+              updateArsipLockButton();
+            });
+            container.appendChild(label);
+          });
+          return;
+        }
+
+        if (format === "ISIAN_ANGKA" || format === "ISIAN_KATA") {
+          hintEl.textContent = "Ketik jawaban persis sesuai format ketat UTBK.";
+          archiveQuizState.currentSelection = "";
+          const placeholder = q.inputPlaceholder || (format === "ISIAN_ANGKA" ? "Ketik angka saja..." : "Ketik kata jawaban...");
+          const warningRule = format === "ISIAN_ANGKA"
+            ? "FORMAT KETAT UTBK: Tulis angka mentah tanpa spasi di awal/akhir, tanpa satuan, tanpa titik pemisah ribuan, dan tanpa nol di depan yang tidak perlu."
+            : "FORMAT KETAT UTBK: Perhatikan huruf besar/kecil dan jangan menyisipkan spasi di awal/akhir. Sistem menilai persis sesuai karakter yang kamu ketik.";
+
+          const wrap = document.createElement("div");
+          wrap.className = "space-y-2.5";
+          wrap.innerHTML = `
+            <input
+              id="aq-isian-input"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="${escapeHtml(placeholder)}"
+              class="w-full px-4 py-3.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-mono text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            >
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 font-medium flex items-start gap-2">
+              <span class="shrink-0 mt-0.5">&#9888;&#65039;</span>
+              <span>${warningRule}</span>
+            </div>
+          `;
+          const inp = wrap.querySelector("#aq-isian-input");
+          inp.addEventListener("input", function () {
+            if (archiveQuizState.isLocked) return;
+            // STRICT EXACT MATCH: DILARANG .trim() / .toLowerCase() / parseInt()
+            archiveQuizState.currentSelection = String(inp.value);
+            updateArsipLockButton();
+          });
+          container.appendChild(wrap);
+        }
+      }
+
+      function isArsipAnswerComplete() {
+        if (!archiveQuizState) return false;
+        const q = archiveQuizState.items[archiveQuizState.currentIndex];
+        const sel = archiveQuizState.currentSelection;
+        const fmt = q.format || "PG_5";
+
+        if (fmt === "PG_5") return typeof sel === "string" && sel.length > 0;
+        if (fmt === "PGK_TABEL") {
+          const rows = q.rows || [];
+          return rows.length > 0 && sel && rows.every(function (r) { return typeof sel[r.id] === "string" && sel[r.id].length > 0; });
+        }
+        if (fmt === "PGK_MULTI_2") return sel instanceof Set && sel.size === 2;
+        if (fmt === "ISIAN_ANGKA" || fmt === "ISIAN_KATA") {
+          const inp = document.getElementById("aq-isian-input");
+          const raw = inp ? String(inp.value) : String(sel || "");
+          return raw.length > 0;
+        }
+        return false;
+      }
+
+      function updateArsipLockButton() {
+        const btn = document.getElementById("btn-aq-lock");
+        if (!btn || !archiveQuizState || archiveQuizState.isLocked) return;
+        const ready = isArsipAnswerComplete();
+        btn.disabled = !ready;
+        btn.className = ready
+          ? "min-h-[46px] px-6 py-2.5 rounded-xl font-bold text-sm transition bg-blue-600 hover:bg-blue-700 text-white shadow-sm cursor-pointer flex items-center justify-center gap-2 shrink-0"
+          : "min-h-[46px] px-6 py-2.5 rounded-xl font-bold text-sm transition bg-slate-200 text-slate-500 cursor-not-allowed flex items-center justify-center gap-2 shrink-0";
+        btn.textContent = ready ? "Kunci Jawaban" : "Lengkapi Jawaban";
+      }
+
+      function buildArsipCanonicalAnswer(q, sel) {
+        const fmt = q.format || "PG_5";
+        if (fmt === "PG_5") return String(sel || "");
+        if (fmt === "PGK_TABEL") {
+          const rows = (q.rows || []).slice().sort(function (a, b) {
+            return (Number(String(a.id || "").replace(/\D+/g, "")) || 0) - (Number(String(b.id || "").replace(/\D+/g, "")) || 0);
+          });
+          return rows.map(function (r, idx) {
+            const numMatch = String(r.id || "").match(/\d+/);
+            const num = numMatch ? numMatch[0] : String(idx + 1);
+            return num + ((sel && sel[r.id]) ? sel[r.id] : "");
+          }).join("-");
+        }
+        if (fmt === "PGK_MULTI_2") {
+          return Array.from(sel || []).sort(function (a, b) {
+            const na = Number(String(a).replace(/\D+/g, ""));
+            const nb = Number(String(b).replace(/\D+/g, ""));
+            if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+            return String(a).localeCompare(String(b));
+          }).join("+");
+        }
+        if (fmt === "ISIAN_ANGKA" || fmt === "ISIAN_KATA") {
+          const inp = document.getElementById("aq-isian-input");
+          return inp ? String(inp.value) : String(sel || "");
+        }
+        return "";
+      }
+
+      function handleArsipLockAnswer() {
+        if (!archiveQuizState || archiveQuizState.isLocked || !isArsipAnswerComplete()) return;
+        archiveQuizState.isLocked = true;
+
+        const q = archiveQuizState.items[archiveQuizState.currentIndex];
+        const studentCanonical = buildArsipCanonicalAnswer(q, archiveQuizState.currentSelection);
+        const correctKey = getArsipAnswer(q);
+        // STRICT EXACT MATCH
+        const isCorrect = (studentCanonical === correctKey);
+
+        archiveQuizState.logs.push({
+          no: q.no != null ? q.no : (archiveQuizState.currentIndex + 1),
+          topik: q.topik || "Umum",
+          ans: studentCanonical,
+          ok: isCorrect ? 1 : 0
+        });
+
+        // Kunci elemen interaksi & sorot warna
+        const container = document.getElementById("aq-interaction-area");
+        const fmt = q.format || "PG_5";
+        if (fmt === "PG_5") {
+          container.querySelectorAll(".aq-pg-btn").forEach(function (btn) {
+            btn.disabled = true;
+            const id = btn.dataset.optId;
+            if (id === correctKey) {
+              btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3";
+            } else if (id === studentCanonical && !isCorrect) {
+              btn.className = "aq-pg-btn w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-start gap-3";
+            } else {
+              btn.classList.add("opacity-65");
+            }
+          });
+        } else if (fmt === "PGK_TABEL") {
+          container.querySelectorAll('input[type="radio"]').forEach(function (r) { r.disabled = true; });
+          const keyMap = {};
+          correctKey.split("-").forEach(function (p) { keyMap[p.slice(0, -1)] = p.slice(-1); });
+          container.querySelectorAll("tbody tr").forEach(function (tr) {
+            const rowId = tr.dataset.rowId;
+            const num = String(rowId).replace(/\D+/g, "");
+            const expected = keyMap[num] || keyMap[rowId];
+            const picked = archiveQuizState.currentSelection && archiveQuizState.currentSelection[rowId];
+            tr.className = picked === expected ? "bg-emerald-50/70" : "bg-red-50/70";
+          });
+        } else if (fmt === "PGK_MULTI_2") {
+          const cSet = new Set(correctKey.split("+"));
+          container.querySelectorAll(".aq-multi-card").forEach(function (card) {
+            const cb = card.querySelector('input[type="checkbox"]');
+            if (cb) cb.disabled = true;
+            const id = card.dataset.optId;
+            const picked = archiveQuizState.currentSelection && archiveQuizState.currentSelection.has(id);
+            if (cSet.has(id)) {
+              card.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex items-start gap-3";
+            } else if (picked) {
+              card.className = "aq-multi-card w-full text-left p-3.5 sm:p-4 rounded-xl border-2 border-red-400 bg-red-50 flex items-start gap-3";
+            } else {
+              card.classList.add("opacity-65");
+            }
+          });
+        } else {
+          const inp = document.getElementById("aq-isian-input");
+          if (inp) {
+            inp.disabled = true;
+            inp.classList.remove("border-slate-300");
+            inp.classList.add(isCorrect ? "border-emerald-500" : "border-red-400", isCorrect ? "bg-emerald-50" : "bg-red-50");
+          }
+        }
+
+        document.getElementById("aq-lock-actions").classList.add("hidden");
+        document.getElementById("aq-feedback-container").classList.remove("hidden");
+
+        const keyDisplay = q.correctLabel || formatAnswerDisplayForStudent(q, q, q.options || [], correctKey);
+        const banner = document.getElementById("aq-feedback-banner");
+        if (isCorrect) {
+          banner.className = "rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-1";
+          banner.innerHTML = `
+            <div class="text-emerald-800 font-extrabold text-base">&#9989; BENAR!</div>
+            <p class="text-xs sm:text-sm text-emerald-900">Kunci Jawaban: <strong class="font-bold">${escapeHtml(keyDisplay)}</strong></p>
+          `;
+        } else {
+          banner.className = "rounded-xl border border-red-300 bg-red-50 p-4 space-y-1";
+          banner.innerHTML = `
+            <div class="text-red-800 font-extrabold text-base">&#10060; KURANG TEPAT</div>
+            <p class="text-xs sm:text-sm text-red-900">Kunci Jawaban: <strong class="font-bold">${escapeHtml(keyDisplay)}</strong></p>
+          `;
+        }
+
+        const strictNote = document.getElementById("aq-strict-note");
+        if (!isCorrect && (fmt === "ISIAN_ANGKA" || fmt === "ISIAN_KATA") &&
+            studentCanonical.trim().toLowerCase() === correctKey.trim().toLowerCase()) {
+          strictNote.classList.remove("hidden");
+        } else {
+          strictNote.classList.add("hidden");
+        }
+
+        const expEl = document.getElementById("aq-explanation-html");
+        expEl.innerHTML = getArsipExpHtml(q) || "<p>Pembahasan singkat tersedia sesuai konsep materi.</p>";
+        renderMathJax(expEl);
+
+        const isLast = archiveQuizState.currentIndex >= archiveQuizState.items.length - 1;
+        document.getElementById("btn-aq-next-label").textContent = isLast
+          ? "Selesaikan Susulan & Simpan →"
+          : "Lanjut ke Soal Berikutnya →";
+        banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function handleArsipNextQuestion() {
+        if (!archiveQuizState || !archiveQuizState.isLocked) return;
+        if (archiveQuizState.currentIndex < archiveQuizState.items.length - 1) {
+          renderArsipQuizQuestion(archiveQuizState.currentIndex + 1);
+          return;
+        }
+        finishAndSubmitArsipQuiz();
+      }
+
+      async function finishAndSubmitArsipQuiz() {
+        if (!archiveQuizState || archiveQuizState.isSubmitting) return;
+        archiveQuizState.isSubmitting = true;
+
+        if (archiveQuizState.timerIntervalId) {
+          clearInterval(archiveQuizState.timerIntervalId);
+          archiveQuizState.timerIntervalId = null;
+        }
+
+        const total = archiveQuizState.items.length || 1;
+        const benar = archiveQuizState.logs.filter(function (l) { return l.ok === 1; }).length;
+        const nilai = Math.round((benar / total) * 100);
+        const totalSec = Math.max(1, Math.floor((Date.now() - archiveQuizState.startMs) / 1000));
+        const durasiStr = formatMmSs(totalSec);
+
+        // Rangkai analisis_str per topik ("• Topik: ok/tot", dipisah \n)
+        const topicMap = new Map();
+        archiveQuizState.logs.forEach(function (l) {
+          const tName = l.topik || "Umum";
+          if (!topicMap.has(tName)) topicMap.set(tName, { ok: 0, tot: 0 });
+          const st = topicMap.get(tName);
+          st.tot += 1;
+          if (l.ok === 1) st.ok += 1;
+        });
+        const analisisLines = [];
+        topicMap.forEach(function (st, tName) {
+          analisisLines.push(`• ${tName}: ${st.ok}/${st.tot}`);
+        });
+        const analisisStr = analisisLines.join("\n");
+
+        const namaSiswa = (portalData.profil && (portalData.profil.nama_siswa || portalData.profil.nama)) ||
+                          (portalData.credentials && portalData.credentials.nama_input) || "";
+        const kodeVerifikasi = (portalData.credentials && portalData.credentials.kode_verifikasi) || "";
+
+        const payload = {
+          action: "submit_arsip_susulan",
+          kode_verifikasi: kodeVerifikasi,
+          nama_siswa: namaSiswa,
+          kode_arsip: archiveQuizState.catalogItem.kode_arsip,
+          benar: benar,
+          total_soal: total,
+          nilai: nilai,
+          durasi_str: durasiStr,
+          analisis_str: analisisStr,
+          riwayat_jawaban: archiveQuizState.logs.map(function (l) {
+            return { no: l.no, ans: l.ans, ok: l.ok };
+          })
+        };
+
+        archiveQuizState.lastPayload = payload;
+        await executeArsipSubmit(payload);
+      }
+
+      async function executeArsipSubmit(payload) {
+        showLoading(
+          "Menyimpan hasil Susulan Arsip...",
+          "Mencatat skor dan analisis topik ke server"
+        );
+
+        let submitErr = "";
+        let savedRecord = null;
+
+        try {
+          const resp = await postToGas(payload, {
+            useJitter: true,
+            retries: 3,
+            timeoutMs: 20000
+          });
+
+          savedRecord = resp.record || {
+            n: payload.nilai,
+            d: payload.durasi_str,
+            k: payload.nilai >= 80 ? "Tinggi (Sangat Siap)" : (payload.nilai >= 65 ? "Sedang (Butuh Latihan Lebih Banyak)" : "Rendah (Butuh Penguatan Konsep dan Perhatian Khusus)"),
+            t: formatWibDateTimeShort(getServerNowMs()),
+            a: payload.analisis_str,
+            s: 1,
+            r: payload.riwayat_jawaban
+          };
+
+          // Perbarui state lokal arsipSiswa langsung agar kotak Dashboard langsung menyala amber/kuning
+          if (!portalData.arsipSiswa) {
+            portalData.arsipSiswa = { total_selesai: 0, rata_nilai: 0, items: {} };
+          }
+          if (!portalData.arsipSiswa.items) {
+            portalData.arsipSiswa.items = {};
+          }
+          portalData.arsipSiswa.items[payload.kode_arsip] = savedRecord;
+          if (resp.total_selesai != null) portalData.arsipSiswa.total_selesai = Number(resp.total_selesai) || 0;
+          if (resp.rata_nilai != null) portalData.arsipSiswa.rata_nilai = Number(resp.rata_nilai) || 0;
+
+          showToast("Susulan Arsip berhasil disimpan!", "success");
+        } catch (err) {
+          submitErr = err.message || "Gagal menghubungi server.";
+          savedRecord = {
+            n: payload.nilai,
+            d: payload.durasi_str,
+            k: "-",
+            t: "",
+            a: payload.analisis_str,
+            s: 1,
+            r: payload.riwayat_jawaban
+          };
+          showToast("Koneksi terputus saat menyimpan susulan arsip.", "error");
+        } finally {
+          hideLoading();
+        }
+
+        // Tampilkan layar ringkasan hasil Susulan Arsip
+        document.getElementById("archive-quiz-active-panel").classList.add("hidden");
+        document.getElementById("archive-quiz-result-panel").classList.remove("hidden");
+
+        document.getElementById("aqr-subtitle").textContent =
+          `${archiveQuizState.catalogItem.subjek} • ${archiveQuizState.catalogItem.kode_arsip}`;
+        document.getElementById("aqr-title").textContent =
+          payload.nilai >= 80 ? "Hebat! Susulan Arsip Tuntas" : "Susulan Arsip Selesai!";
+        document.getElementById("aqr-score").textContent = String(payload.nilai);
+        document.getElementById("aqr-correct").textContent = `${payload.benar}/${payload.total_soal}`;
+        document.getElementById("aqr-duration").textContent = payload.durasi_str;
+        document.getElementById("aqr-analysis").textContent = payload.analisis_str || "-";
+
+        const retryBox = document.getElementById("aqr-retry-box");
+        if (submitErr) {
+          document.getElementById("aqr-retry-msg").textContent =
+            "Gagal menyimpan ke server (" + submitErr + "). Klik tombol di bawah untuk mengirim ulang.";
+          retryBox.classList.remove("hidden");
+        } else {
+          retryBox.classList.add("hidden");
+        }
+
+        archiveQuizState.savedRecord = savedRecord;
+      }
+
+      /* ======================================================================
+         9D. MODE REVIEW PEMBAHASAN ARSIP WEB-ONLY (#view-archive-review)
+      ====================================================================== */
+      async function openArsipReviewMode(catalogItem, record) {
+        if (!catalogItem || !catalogItem.file_arsip_js) return;
+
+        showLoading(
+          "Membuka Pembahasan Arsip Web-Only...",
+          "Memuat soal dan pembahasan " + catalogItem.kode_arsip
+        );
+
+        try {
+          await loadScriptOnce(catalogItem.file_arsip_js);
+          const bank = resolveArsipBank(catalogItem.kode_arsip);
+          if (!bank || !Array.isArray(bank.items) || bank.items.length === 0) {
+            throw new Error("Data pembahasan arsip " + catalogItem.kode_arsip + " tidak ditemukan di dalam " + catalogItem.file_arsip_js + ".");
+          }
+
+          const latestRec = record || (portalData.arsipSiswa && portalData.arsipSiswa.items && portalData.arsipSiswa.items[catalogItem.kode_arsip]) || null;
+
+          archiveReviewState = {
+            catalogItem: catalogItem,
+            bank: bank,
+            record: latestRec
+          };
+
+          hideLoading();
+          renderArsipReviewScreen();
+          switchView("ARCHIVE_REVIEW");
+        } catch (err) {
+          hideLoading();
+          await showDialogModal({
+            title: "Gagal Membuka Pembahasan Arsip",
+            message: err.message || "Terjadi kendala saat memuat file pembahasan arsip.",
+            okText: "Tutup",
+            hideCancel: true
+          });
+        }
+      }
+
+      function renderArsipReviewScreen() {
+        const item = archiveReviewState.catalogItem;
+        const bank = archiveReviewState.bank;
+        const rec = archiveReviewState.record;
+        const questions = (bank && bank.items) || [];
+
+        document.getElementById("ar-title").textContent =
+          `${bank.title || item.subjek} (${item.kode_arsip})`;
+        document.getElementById("ar-periode").textContent =
+          bank.periode || item.periode || "";
+
+        // Map jawaban siswa jika rec.r tersedia dari Susulan Arsip Web
+        const ansByNo = {};
+        if (rec && Array.isArray(rec.r)) {
+          rec.r.forEach(function (entry) {
+            if (entry && entry.no != null) {
+              ansByNo[String(entry.no)] = entry;
+            }
+          });
+        }
+
+        // Kartu Ringkasan Riwayat Siswa
+        const summaryEl = document.getElementById("ar-summary-card");
+        if (rec) {
+          const isSusulan = Number(rec.s) === 1;
+          summaryEl.classList.remove("hidden");
+          summaryEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Ringkasan Riwayatmu</span>
+                ${isSusulan ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">Susulan Arsip (+0 Poin Streak)</span>' : '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">Riwayat Periode Asli</span>'}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">Nilai: ${escapeHtml(String(rec.n != null ? rec.n : "-"))}</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Durasi: ${escapeHtml(String(rec.d || "-"))}</span>
+              </div>
+            </div>
+            ${rec.a ? `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(String(rec.a))}</div>` : ""}
+          `;
+        } else {
+          summaryEl.classList.add("hidden");
+        }
+
+        // Navigasi lompat nomor soal horizontal
+        const jumpEl = document.getElementById("ar-jump-nav");
+        jumpEl.innerHTML = "";
+        questions.forEach(function (q, idx) {
+          const no = q.no != null ? q.no : (idx + 1);
+          const stu = ansByNo[String(no)] || null;
+          let btnCls = "bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-800 border-slate-200";
+          if (stu) {
+            btnCls = stu.ok === 1
+              ? "bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border-emerald-300"
+              : "bg-red-100 hover:bg-red-200 text-red-800 border-red-300";
+          }
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `w-9 h-9 rounded-xl border text-xs font-extrabold transition ${btnCls}`;
+          btn.textContent = String(no);
+          btn.addEventListener("click", function () {
+            const target = document.getElementById("arsip-rev-q-" + no);
+            if (target) {
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          });
+          jumpEl.appendChild(btn);
+        });
+
+        // Daftar soal lengkap No. 1 s.d. terakhir
+        const listEl = document.getElementById("ar-question-list");
+        listEl.innerHTML = "";
+
+        questions.forEach(function (q, idx) {
+          const no = q.no != null ? q.no : (idx + 1);
+          const correctKey = getArsipAnswer(q);
+          const expHtml = getArsipExpHtml(q);
+          const stu = ansByNo[String(no)] || null;
+          const studentAns = stu ? String(stu.ans != null ? stu.ans : "") : null;
+          const fmt = q.format || "PG_5";
+
+          const passageBlock = (q.passageHtml && String(q.passageHtml).trim()) ? `
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+              <p class="text-xs font-extrabold uppercase tracking-wider text-blue-700">&#128214; Wacana Bacaan</p>
+              <div class="rich-content text-xs sm:text-sm text-slate-700 max-h-64 overflow-y-auto passage-scroll pr-1">${q.passageHtml}</div>
+            </div>
+          ` : "";
+
+          let optionsHtml = "";
+          if (fmt === "PG_5") {
+            const letters = ["A", "B", "C", "D", "E", "F"];
+            optionsHtml = `<div class="space-y-2">` + (q.options || []).map(function (opt, oi) {
+              const isKey = opt.id === correctKey;
+              const isPicked = studentAns !== null && opt.id === studentAns;
+              let cls = "border-slate-200 bg-white text-slate-700";
+              let tag = "";
+              if (isKey) {
+                cls = "border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold";
+                tag = `<span class="ml-auto shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">Kunci Benar</span>`;
+              } else if (isPicked) {
+                cls = "border-red-300 bg-red-50 text-red-900";
+                tag = `<span class="ml-auto shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-500 text-white">Jawabanmu</span>`;
+              }
+              return `
+                <div class="p-3 rounded-xl border ${cls} flex items-start gap-2.5 text-sm">
+                  <span class="font-extrabold shrink-0">${escapeHtml(opt.label || letters[oi] || String(oi + 1))}.</span>
+                  <div class="rich-content flex-1">${opt.html || ""}</div>
+                  ${tag}
+                </div>
+              `;
+            }).join("") + `</div>`;
+          } else if (fmt === "PGK_TABEL") {
+            const colLabels = q.colLabels || ["Benar", "Salah"];
+            const colCodes = q.colCodes || ["B", "S"];
+            const keyMap = {};
+            correctKey.split("-").forEach(function (p) { keyMap[p.slice(0, -1)] = p.slice(-1); });
+            const stuMap = {};
+            if (studentAns) {
+              studentAns.split("-").forEach(function (p) { stuMap[p.slice(0, -1)] = p.slice(-1); });
+            }
+            optionsHtml = `
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-xs sm:text-sm border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-700 font-bold">
+                      <th class="p-2.5 text-left border-b border-slate-200">Pernyataan</th>
+                      ${studentAns !== null ? '<th class="p-2.5 text-center border-b border-l border-slate-200 w-28">Jawabanmu</th>' : ""}
+                      <th class="p-2.5 text-center border-b border-l border-slate-200 w-28">Kunci</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${(q.rows || []).map(function (r, ri) {
+                      const rNum = String(r.id || "").replace(/\D+/g, "") || String(ri + 1);
+                      const kCode = keyMap[rNum] || "-";
+                      const kLbl = colCodes.indexOf(kCode) !== -1 ? colLabels[colCodes.indexOf(kCode)] : kCode;
+                      const sCode = stuMap[rNum] || "-";
+                      const sLbl = colCodes.indexOf(sCode) !== -1 ? colLabels[colCodes.indexOf(sCode)] : sCode;
+                      const match = studentAns !== null ? (sCode === kCode) : true;
+                      return `
+                        <tr class="${studentAns !== null ? (match ? "bg-emerald-50/40" : "bg-red-50/40") : "bg-white"}">
+                          <td class="p-2.5 border-b border-slate-200 rich-content">${r.html || ""}</td>
+                          ${studentAns !== null ? `<td class="p-2.5 border-b border-l border-slate-200 text-center font-bold ${match ? "text-emerald-700" : "text-red-700"}">${escapeHtml(sLbl)}</td>` : ""}
+                          <td class="p-2.5 border-b border-l border-slate-200 text-center font-bold text-emerald-700">${escapeHtml(kLbl)}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } else if (fmt === "PGK_MULTI_2") {
+            const keySet = new Set(correctKey.split("+"));
+            const stuSet = new Set(studentAns ? studentAns.split("+") : []);
+            optionsHtml = `<div class="space-y-2">` + (q.options || []).map(function (opt) {
+              const isKey = keySet.has(opt.id);
+              const isPicked = studentAns !== null && stuSet.has(opt.id);
+              let cls = "border-slate-200 bg-white text-slate-700";
+              let tag = "";
+              if (isKey && isPicked) {
+                cls = "border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold";
+                tag = `<span class="ml-auto shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">Benar &amp; Dipilih</span>`;
+              } else if (isKey) {
+                cls = "border-emerald-400 bg-emerald-50/70 text-emerald-950";
+                tag = `<span class="ml-auto shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">Kunci Benar</span>`;
+              } else if (isPicked) {
+                cls = "border-red-300 bg-red-50 text-red-900";
+                tag = `<span class="ml-auto shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-500 text-white">Dipilih (Salah)</span>`;
+              }
+              return `
+                <div class="p-3 rounded-xl border ${cls} flex items-start gap-2.5 text-sm">
+                  <span class="font-mono text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">${escapeHtml(opt.id)}</span>
+                  <div class="rich-content flex-1">${opt.html || ""}</div>
+                  ${tag}
+                </div>
+              `;
+            }).join("") + `</div>`;
+          } else {
+            optionsHtml = `
+              <div class="grid grid-cols-1 ${studentAns !== null ? "sm:grid-cols-2" : ""} gap-3 text-sm">
+                ${studentAns !== null ? `
+                  <div class="p-3.5 rounded-xl border ${stu.ok === 1 ? "border-emerald-300 bg-emerald-50" : "border-red-300 bg-red-50"}">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Jawabanmu (Mentah)</p>
+                    <p class="font-mono font-extrabold text-base mt-1 ${stu.ok === 1 ? "text-emerald-800" : "text-red-800"}">${escapeHtml(studentAns || "(kosong)")}</p>
+                  </div>
+                ` : ""}
+                <div class="p-3.5 rounded-xl border border-emerald-300 bg-emerald-50">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Kunci Jawaban</p>
+                  <p class="font-mono font-extrabold text-base mt-1 text-emerald-900">${escapeHtml(q.correctLabel || correctKey)}</p>
+                </div>
+              </div>
+            `;
+          }
+
+          const keyBadgeText = q.correctLabel || formatAnswerDisplayForStudent(q, q, q.options || [], correctKey);
+          const statusChip = stu
+            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${stu.ok === 1 ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}">${stu.ok === 1 ? "BENAR" : "KURANG TEPAT"}</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Kunci: ${escapeHtml(keyBadgeText)}</span>`;
+
+          const card = document.createElement("article");
+          card.id = "arsip-rev-q-" + no;
+          card.className = "scroll-mt-36 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden";
+          card.innerHTML = `
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-extrabold text-slate-800">
+                Soal No. ${no} &bull; ${escapeHtml(q.topik || "Umum")}${q.subtopik ? " — " + escapeHtml(q.subtopik) : ""}
+              </div>
+              <div class="flex items-center gap-2">
+                ${statusChip}
+              </div>
+            </div>
+            <div class="p-5 space-y-4">
+              ${passageBlock}
+              <div class="rich-content text-sm sm:text-[15px] text-slate-900">${q.promptHtml || ""}</div>
+              ${optionsHtml}
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-blue-800 mb-2">
+                  &#128161; Pembahasan Singkat (Kunci: ${escapeHtml(keyBadgeText)})
+                </p>
+                <div class="explanation-box rich-content text-sm text-slate-800">
+                  ${expHtml || "<p>Pembahasan tersedia sesuai konsep materi.</p>"}
+                </div>
+              </div>
+            </div>
+          `;
+          listEl.appendChild(card);
+        });
+
+        renderMathJax(listEl);
       }
 
       /* ======================================================================
@@ -3874,8 +5401,12 @@
          16. PROTEKSI ANTI-COPY / ANTI-CUT / ANTI-PRINT KHUSUS MODE REVIEW
       ====================================================================== */
       function initReviewProtectionListeners() {
+        function isReviewProtectedView() {
+          return appState === "REVIEW" || appState === "ARCHIVE_REVIEW";
+        }
+
         document.addEventListener("contextmenu", function (e) {
-          if (appState === "REVIEW") {
+          if (isReviewProtectedView()) {
             e.preventDefault();
             showToast("Mode Review dilindungi (Web-Only).", "info");
           }
@@ -3883,7 +5414,7 @@
 
         ["copy", "cut"].forEach(function (evtName) {
           document.addEventListener(evtName, function (e) {
-            if (appState === "REVIEW") {
+            if (isReviewProtectedView()) {
               e.preventDefault();
               showToast("Salin teks dinonaktifkan pada Mode Review.", "warning");
             }
@@ -3891,7 +5422,7 @@
         });
 
         document.addEventListener("keydown", function (e) {
-          if (appState !== "REVIEW") return;
+          if (!isReviewProtectedView()) return;
           const key = (e.key || "").toLowerCase();
           if ((e.ctrlKey || e.metaKey) && (key === "c" || key === "x" || key === "p" || key === "s" || key === "u")) {
             e.preventDefault();
@@ -3904,47 +5435,105 @@
          17. EVENT BINDINGS & INIT PORTAL (ANTI-BLANK SCREEN)
       ====================================================================== */
       function bindEvents() {
-        document.getElementById("login-form").addEventListener("submit", function (e) {
+        function bind(id, eventName, handler) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener(eventName, handler);
+          } else {
+            console.warn("[bindEvents] Elemen tidak ditemukan di DOM:", id);
+          }
+        }
+
+        bind("login-form", "submit", function (e) {
           e.preventDefault();
           const nama = document.getElementById("input-nama").value;
           const kode = document.getElementById("input-kode").value;
           performManualLogin(nama, kode);
         });
 
-        document.getElementById("btn-lock-answer").addEventListener("click", handleLockAnswer);
-        document.getElementById("btn-next-question").addEventListener("click", handleNextQuestion);
+        bind("btn-lock-answer", "click", handleLockAnswer);
+        bind("btn-next-question", "click", handleNextQuestion);
 
-        document.getElementById("btn-close-blur-modal").addEventListener("click", function () {
-          document.getElementById("modal-blur-warning").classList.add("hidden");
+        bind("btn-close-blur-modal", "click", function () {
+          const modal = document.getElementById("modal-blur-warning");
+          if (modal) modal.classList.add("hidden");
         });
 
-        document.getElementById("btn-result-review").addEventListener("click", function () {
+        bind("btn-result-review", "click", function () {
           stopStreakFireworks();
           if (lastMissionResult) {
             openReviewMode(lastMissionResult.mission, lastMissionResult.history);
           }
         });
-        document.getElementById("btn-result-dashboard").addEventListener("click", function () {
+        bind("btn-result-dashboard", "click", function () {
           stopStreakFireworks();
           renderDashboard();
           switchView("DASHBOARD");
         });
-        document.getElementById("btn-retry-submit").addEventListener("click", function () {
+        bind("btn-retry-submit", "click", function () {
           if (lastSubmitPayload && lastMissionResult && missionState) {
             const evalRes = computeFinalLevelClient();
             executeMissionSubmit(lastSubmitPayload, lastMissionResult.mission, missionState.logs, evalRes);
           }
         });
 
-        document.getElementById("review-filter-all").addEventListener("click", function () {
+        bind("review-filter-all", "click", function () {
           reviewState.filterMode = "ALL";
           renderReviewScreen();
         });
-        document.getElementById("review-filter-wrong").addEventListener("click", function () {
+        bind("review-filter-wrong", "click", function () {
           reviewState.filterMode = "WRONG";
           renderReviewScreen();
         });
-        document.getElementById("btn-review-back").addEventListener("click", function () {
+        bind("btn-review-back", "click", function () {
+          renderDashboard();
+          switchView("DASHBOARD");
+        });
+
+        // Event bindings 35 Arsip Juli-Desember (Accordion, Modal Detail, Susulan Quiz, Review Arsip)
+        bind("btn-toggle-arsip-accordion", "click", function () {
+          const body = document.getElementById("arsip-accordion-body");
+          const chev = document.getElementById("arsip-accordion-chevron");
+          if (body) body.classList.toggle("hidden");
+          if (chev) chev.classList.toggle("rotate-180");
+        });
+
+        bind("btn-close-arsip-modal", "click", closeArsipDetailModal);
+        bind("modal-arsip-detail", "click", function (e) {
+          if (e.target === this) closeArsipDetailModal();
+        });
+
+        bind("btn-aq-lock", "click", handleArsipLockAnswer);
+        bind("btn-aq-next", "click", handleArsipNextQuestion);
+        bind("btn-aq-exit", "click", async function () {
+          const ok = await showDialogModal({
+            title: "Keluar dari Susulan Arsip?",
+            message: "Progres jawaban pada sesi susulan ini belum tersimpan sebelum selesai. Yakin kembali ke Beranda?",
+            okText: "Ya, Kembali ke Beranda",
+            cancelText: "Lanjut Mengerjakan"
+          });
+          if (ok) {
+            renderDashboard();
+            switchView("DASHBOARD");
+          }
+        });
+
+        bind("btn-aqr-retry", "click", function () {
+          if (archiveQuizState && archiveQuizState.lastPayload) {
+            executeArsipSubmit(archiveQuizState.lastPayload);
+          }
+        });
+        bind("btn-aqr-review", "click", function () {
+          if (archiveQuizState) {
+            openArsipReviewMode(archiveQuizState.catalogItem, archiveQuizState.savedRecord);
+          }
+        });
+        bind("btn-aqr-dashboard", "click", function () {
+          renderDashboard();
+          switchView("DASHBOARD");
+        });
+
+        bind("btn-ar-back", "click", function () {
           renderDashboard();
           switchView("DASHBOARD");
         });
