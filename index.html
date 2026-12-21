@@ -244,7 +244,7 @@
             BAC Bogor - Permata <span class="text-blue-600 mx-0.5">&bull;</span> Master Website Latihan Mingguan
           </p>
           <p id="header-subtitle" class="text-[11px] text-slate-500 hidden sm:block truncate">
-            Latihan Mingguan TKA & SNBT &bull; Road to SNBT 2027
+            Latihan Mingguan TKA &amp; SNBT &bull; Road to SNBT 2027
           </p>
         </div>
       </div>
@@ -294,48 +294,202 @@
           <form id="login-form" class="p-6 space-y-4" novalidate>
             <div id="login-error-box" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium"></div>
 
-            <div>
-              <label for="input-nama" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                Nama Lengkap Siswa
-              </label>
-              <input
-                id="input-nama"
-                type="text"
-                required
-                placeholder="Contoh: Muhammad Rafa Alfarizi"
-                autocomplete="name"
-                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            <!-- STEP 1 (Default): Nama Lengkap + Kode Verifikasi (Masked + Toggle Mata) -->
+            <div id="login-step-1" class="space-y-4">
+              <div>
+                <label for="input-nama" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Nama Lengkap Siswa
+                </label>
+                <input
+                  id="input-nama"
+                  type="text"
+                  required
+                  placeholder="Contoh: Muhammad Rafa Alfarizi"
+                  autocomplete="name"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                >
+              </div>
+
+              <div>
+                <label for="input-kode" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Kode Verifikasi
+                </label>
+                <div class="relative">
+                  <input
+                    id="input-kode"
+                    type="password"
+                    required
+                    placeholder="Contoh: TEST01"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                  >
+                  <button
+                    id="btn-toggle-kode"
+                    type="button"
+                    data-toggle-target="input-kode"
+                    aria-label="Tampilkan atau sembunyikan Kode Verifikasi"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Gunakan Kode Verifikasi yang sama dengan akun Placement Test kamu.</p>
+              </div>
+
+              <button
+                id="btn-login-submit"
+                type="submit"
+                class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
               >
+                <span>Masuk Portal Latihan</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
             </div>
 
-            <div>
-              <label for="input-kode" class="block text-sm font-semibold text-slate-700 mb-1.5">
-                Kode Verifikasi
-              </label>
-              <input
-                id="input-kode"
-                type="text"
-                required
-                placeholder="Contoh: TEST01"
-                autocomplete="off"
-                autocorrect="off"
-                autocapitalize="characters"
-                spellcheck="false"
-                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            <!-- STEP 2A: First-Time Setup PIN 6 Angka -->
+            <div id="login-step-setup-pin" class="hidden space-y-4">
+              <div class="rounded-xl bg-blue-50 border border-blue-200 px-4 py-3">
+                <p id="setup-pin-greeting" class="text-sm font-extrabold text-blue-950">Halo! Amankan Akunmu Dulu</p>
+                <p class="text-xs text-blue-800 mt-0.5">Buat PIN rahasia 6 angka untuk melindungi akun latihanmu.</p>
+              </div>
+
+              <div>
+                <label for="input-new-pin" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Buat PIN 6 Angka
+                </label>
+                <div class="relative">
+                  <input
+                    id="input-new-pin"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="6"
+                    pattern="[0-9]{6}"
+                    placeholder="Masukkan 6 angka"
+                    autocomplete="new-password"
+                    class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm font-mono tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                  >
+                  <button
+                    type="button"
+                    data-toggle-target="input-new-pin"
+                    aria-label="Tampilkan atau sembunyikan PIN"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label for="input-confirm-pin" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Ulangi PIN 6 Angka
+                </label>
+                <div class="relative">
+                  <input
+                    id="input-confirm-pin"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="6"
+                    pattern="[0-9]{6}"
+                    placeholder="Ketik ulang 6 angka"
+                    autocomplete="new-password"
+                    class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm font-mono tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                  >
+                  <button
+                    type="button"
+                    data-toggle-target="input-confirm-pin"
+                    aria-label="Tampilkan atau sembunyikan ulangi PIN"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  Gunakan 6 angka khusus untuk portal belajar ini (jangan pakai PIN ATM/HP pribadi). Jika suatu saat lupa PIN, cukup hubungi Admin/MT cabang untuk dibantu.
+                </p>
+              </div>
+
+              <button
+                id="btn-setup-pin-submit"
+                type="submit"
+                class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
               >
-              <p class="text-xs text-slate-500 mt-1">Gunakan Kode Verifikasi yang sama dengan akun Placement Test kamu.</p>
+                <span>Simpan PIN &amp; Masuk Portal</span>
+              </button>
+
+              <div class="text-center">
+                <button id="btn-setup-pin-back" type="button" class="text-xs font-semibold text-slate-500 hover:text-blue-700 transition">
+                  &larr; Kembali / Ganti Akun
+                </button>
+              </div>
             </div>
 
-            <button
-              id="btn-login-submit"
-              type="submit"
-              class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
-            >
-              <span>Masuk Portal Latihan</span>
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
+            <!-- STEP 2B: Verifikasi PIN 6 Angka (Returning User) -->
+            <div id="login-step-verify-pin" class="hidden space-y-4">
+              <div class="rounded-xl bg-blue-50 border border-blue-200 px-4 py-3">
+                <p id="verify-pin-greeting" class="text-sm font-extrabold text-blue-950">Selamat Datang Kembali!</p>
+                <p class="text-xs text-blue-800 mt-0.5">Masukkan PIN 6 angka pribadimu untuk melanjutkan.</p>
+              </div>
+
+              <div>
+                <label for="input-verify-pin" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                  Masukkan PIN 6 Angka
+                </label>
+                <div class="relative">
+                  <input
+                    id="input-verify-pin"
+                    type="password"
+                    inputmode="numeric"
+                    maxlength="6"
+                    pattern="[0-9]{6}"
+                    placeholder="••••••"
+                    autocomplete="current-password"
+                    class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder-slate-400 text-sm font-mono tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                  >
+                  <button
+                    type="button"
+                    data-toggle-target="input-verify-pin"
+                    aria-label="Tampilkan atau sembunyikan PIN"
+                    class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition"
+                  >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="text-xs text-slate-500 mt-1.5">
+                  Lupa PIN? Hubungi Admin/MT cabang agar dibantu cek atau reset PIN.
+                </p>
+              </div>
+
+              <button
+                id="btn-verify-pin-submit"
+                type="submit"
+                class="w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+              >
+                <span id="btn-verify-pin-label">Buka Beranda Latihan</span>
+              </button>
+
+              <div class="text-center">
+                <button id="btn-verify-pin-back" type="button" class="text-xs font-semibold text-slate-500 hover:text-blue-700 transition">
+                  &larr; Ganti Akun
+                </button>
+              </div>
+            </div>
 
             <!-- Prinsip Integritas Positif -->
             <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-4 py-3 flex items-start gap-2.5">
@@ -1156,6 +1310,17 @@
         resizeHandler: null
       };
 
+      // State sub-tahap Login PIN 6 Digit & Anti-Brute Force Ringan
+      const loginFlowState = {
+        step: "STEP1", // STEP1 | SETUP_PIN | VERIFY_PIN
+        nama_input: "",
+        kode_verifikasi: "",
+        nama_resmi: "",
+        pinFailCount: 0,
+        pinLockUntilMs: 0,
+        pinLockIntervalId: null
+      };
+
       /* ======================================================================
          3. UTILITAS UMUM, BASE64 UTF-8, DETEKSI iOS/iPadOS, & WAKTU WIB
       ====================================================================== */
@@ -1678,12 +1843,14 @@
               const serverMsg = json.message || json.error || "Permintaan ditolak oleh server.";
               const err = new Error(serverMsg);
               err.isBusinessError = true;
+              err.responseJson = json;
               throw err;
             }
             if (json && json.status && String(json.status).toLowerCase() === "error") {
               const serverMsg = json.message || json.error || "Terjadi kesalahan pada server.";
               const err = new Error(serverMsg);
               err.isBusinessError = true;
+              err.responseJson = json;
               throw err;
             }
 
@@ -1918,14 +2085,16 @@
         };
       }
 
-      function saveStoredCredentials(namaInput, kodeVerifikasi) {
+      function saveStoredCredentials(namaInput, kodeVerifikasi, pinInput) {
         try {
           const cleanNama = String(namaInput || "").trim();
           const cleanKode = String(kodeVerifikasi || "").trim().toUpperCase();
+          const cleanPin = String(pinInput || "").trim();
           if (cleanNama && cleanKode) {
             localStorage.setItem(PORTAL_CONFIG.STORAGE_USER_KEY, JSON.stringify({
               nama_input: cleanNama,
-              kode_verifikasi: cleanKode
+              kode_verifikasi: cleanKode,
+              pin_input: cleanPin
             }));
           }
         } catch (e) {}
@@ -1948,7 +2117,8 @@
           }
           return {
             nama_input: nama.trim(),
-            kode_verifikasi: kode.trim().toUpperCase()
+            kode_verifikasi: kode.trim().toUpperCase(),
+            pin_input: typeof parsed.pin_input === "string" ? parsed.pin_input.trim() : ""
           };
         } catch (e) {
           try {
@@ -1961,7 +2131,8 @@
       function applyLoginResponse(resp, creds) {
         portalData.credentials = {
           nama_input: String(creds.nama_input || "").trim(),
-          kode_verifikasi: String(creds.kode_verifikasi || "").trim().toUpperCase()
+          kode_verifikasi: String(creds.kode_verifikasi || "").trim().toUpperCase(),
+          pin_input: String(creds.pin_input || "").trim()
         };
         portalData.profil = resp.profil || resp.profile || {
           nama_siswa: portalData.credentials.nama_input,
@@ -2041,8 +2212,12 @@
             : {}
         };
 
-        // Simpan kredensial seragam { nama_input, kode_verifikasi } ke localStorage
-        saveStoredCredentials(portalData.credentials.nama_input, portalData.credentials.kode_verifikasi);
+        // Simpan kredensial seragam { nama_input, kode_verifikasi, pin_input } ke localStorage
+        saveStoredCredentials(
+          portalData.credentials.nama_input,
+          portalData.credentials.kode_verifikasi,
+          portalData.credentials.pin_input
+        );
       }
 
       /* ======================================================================
@@ -2184,7 +2359,7 @@
       }
 
       /* ======================================================================
-         8. LOGIN MANUAL, AUTO-LOGIN ANTI-BLANK SCREEN, REFRESH, & LOGOUT
+         8. LOGIN MANUAL, ALUR PIN 6 DIGIT, AUTO-LOGIN ANTI-BLANK SCREEN, REFRESH, & LOGOUT
       ====================================================================== */
       function showLoginError(msg) {
         const errorBox = document.getElementById("login-error-box");
@@ -2198,38 +2373,175 @@
         }
       }
 
-      async function performManualLogin(namaInput, kodeVerifikasi) {
+      function clearPinBruteForceTimer() {
+        if (loginFlowState.pinLockIntervalId) {
+          clearInterval(loginFlowState.pinLockIntervalId);
+          loginFlowState.pinLockIntervalId = null;
+        }
+      }
+
+      function updateVerifyPinButtonLockState() {
+        const btn = document.getElementById("btn-verify-pin-submit");
+        const lbl = document.getElementById("btn-verify-pin-label");
+        if (!btn || !lbl) return;
+
+        const remainingMs = loginFlowState.pinLockUntilMs - Date.now();
+        if (remainingMs > 0) {
+          const sec = Math.ceil(remainingMs / 1000);
+          btn.disabled = true;
+          btn.className = "w-full min-h-[46px] bg-slate-300 text-slate-600 cursor-not-allowed font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2";
+          lbl.textContent = "Terlalu banyak percobaan. Tunggu " + sec + " detik...";
+        } else {
+          clearPinBruteForceTimer();
+          loginFlowState.pinLockUntilMs = 0;
+          loginFlowState.pinFailCount = 0;
+          btn.disabled = false;
+          btn.className = "w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2";
+          lbl.textContent = "Buka Beranda Latihan";
+        }
+      }
+
+      function startPinBruteForceCooldown() {
+        clearPinBruteForceTimer();
+        loginFlowState.pinLockUntilMs = Date.now() + 60000;
+        updateVerifyPinButtonLockState();
+        loginFlowState.pinLockIntervalId = setInterval(updateVerifyPinButtonLockState, 500);
+      }
+
+      function setLoginStep(step, meta) {
+        loginFlowState.step = step;
+        const step1 = document.getElementById("login-step-1");
+        const stepSetup = document.getElementById("login-step-setup-pin");
+        const stepVerify = document.getElementById("login-step-verify-pin");
+
+        if (step1) step1.classList.toggle("hidden", step !== "STEP1");
+        if (stepSetup) stepSetup.classList.toggle("hidden", step !== "SETUP_PIN");
+        if (stepVerify) stepVerify.classList.toggle("hidden", step !== "VERIFY_PIN");
+
+        if (meta && meta.nama_input) loginFlowState.nama_input = meta.nama_input;
+        if (meta && meta.kode_verifikasi) loginFlowState.kode_verifikasi = meta.kode_verifikasi;
+        if (meta && meta.nama_resmi) loginFlowState.nama_resmi = meta.nama_resmi;
+
+        if (step === "SETUP_PIN") {
+          const namaTampil = loginFlowState.nama_resmi || loginFlowState.nama_input || "Siswa";
+          const greet = document.getElementById("setup-pin-greeting");
+          if (greet) greet.textContent = "Halo, " + namaTampil + "! Amankan Akunmu Dulu";
+          const np = document.getElementById("input-new-pin");
+          const cp = document.getElementById("input-confirm-pin");
+          if (np) { np.value = ""; np.focus(); }
+          if (cp) cp.value = "";
+        } else if (step === "VERIFY_PIN") {
+          const namaTampil = loginFlowState.nama_resmi || loginFlowState.nama_input || "Siswa";
+          const greet = document.getElementById("verify-pin-greeting");
+          if (greet) greet.textContent = "Selamat Datang Kembali, " + namaTampil + "!";
+          const vp = document.getElementById("input-verify-pin");
+          if (vp) { vp.value = ""; vp.focus(); }
+          updateVerifyPinButtonLockState();
+        } else {
+          clearPinBruteForceTimer();
+          loginFlowState.pinFailCount = 0;
+          loginFlowState.pinLockUntilMs = 0;
+        }
+      }
+
+      async function performManualLogin(namaInput, kodeVerifikasi, extraPinOpts) {
         showLoginError("");
 
+        const opts = extraPinOpts || {};
         const namaClean = String(namaInput || "").trim();
         const kodeClean = String(kodeVerifikasi || "").trim().toUpperCase();
+        const pinInput = String(opts.pin_input || "").trim();
+        const newPin = String(opts.new_pin || "").trim();
 
         if (!namaClean || !kodeClean) {
+          setLoginStep("STEP1");
           showLoginError("Mohon isi Nama Lengkap Siswa dan Kode Verifikasi terlebih dahulu.");
           return;
         }
 
+        const loadingTitle = newPin
+          ? "Menyimpan PIN rahasiamu..."
+          : (pinInput ? "Memverifikasi PIN pribadimu..." : "Memverifikasi akun siswa...");
         showLoading(
-          "Memverifikasi akun siswa...",
+          loadingTitle,
           "Mengambil jadwal misi dan progres adaptif dari server"
         );
 
         try {
-          const resp = await postToGas({
+          const reqPayload = {
             action: "login_portal",
             nama_input: namaClean,
             kode_verifikasi: kodeClean
-          }, { retries: 2, timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS });
+          };
+          if (pinInput) reqPayload.pin_input = pinInput;
+          if (newPin) reqPayload.new_pin = newPin;
 
-          applyLoginResponse(resp, { nama_input: namaClean, kode_verifikasi: kodeClean });
+          const resp = await postToGas(reqPayload, {
+            retries: 2,
+            timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS
+          });
+
+          const activePin = newPin || pinInput;
+          clearPinBruteForceTimer();
+          loginFlowState.pinFailCount = 0;
+          loginFlowState.pinLockUntilMs = 0;
+
+          applyLoginResponse(resp, {
+            nama_input: namaClean,
+            kode_verifikasi: kodeClean,
+            pin_input: activePin
+          });
           renderDashboard();
           hideLoading();
+          setLoginStep("STEP1");
           switchView("DASHBOARD");
           startDashboardClock();
-          showToast("Selamat datang kembali, " + (portalData.profil.nama_siswa || namaClean) + "!", "success");
+          showToast(
+            newPin
+              ? "PIN berhasil dibuat! Selamat datang, " + (portalData.profil.nama_siswa || namaClean) + "!"
+              : "Selamat datang kembali, " + (portalData.profil.nama_siswa || namaClean) + "!",
+            "success"
+          );
         } catch (err) {
           hideLoading();
           console.error("[performManualLogin] Error:", err);
+          const rj = (err && err.responseJson) || {};
+
+          if (rj.need_setup_pin === true) {
+            setLoginStep("SETUP_PIN", {
+              nama_input: namaClean,
+              kode_verifikasi: kodeClean,
+              nama_resmi: rj.nama_resmi || namaClean
+            });
+            if (newPin && err.message) {
+              showLoginError(err.message);
+            } else {
+              showLoginError("");
+            }
+            switchView("LOGIN");
+            return;
+          }
+
+          if (rj.need_pin === true) {
+            setLoginStep("VERIFY_PIN", {
+              nama_input: namaClean,
+              kode_verifikasi: kodeClean,
+              nama_resmi: rj.nama_resmi || namaClean
+            });
+            if (rj.wrong_pin === true) {
+              loginFlowState.pinFailCount += 1;
+              showLoginError(err.message || "PIN tidak sesuai. Silakan coba lagi, atau hubungi Admin/MT jika lupa PIN.");
+              if (loginFlowState.pinFailCount >= 5) {
+                startPinBruteForceCooldown();
+              }
+            } else {
+              showLoginError("");
+            }
+            switchView("LOGIN");
+            return;
+          }
+
+          setLoginStep("STEP1");
           showLoginError(err.message || "Gagal masuk. Periksa kembali Nama dan Kode Verifikasi kamu.");
           switchView("LOGIN");
         }
@@ -2242,23 +2554,35 @@
             try {
               localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
             } catch (e) {}
+            setLoginStep("STEP1");
             switchView("LOGIN");
             return;
           }
 
           const namaClean = creds.nama_input.trim();
           const kodeClean = creds.kode_verifikasi.trim().toUpperCase();
+          const pinClean = typeof creds.pin_input === "string" ? creds.pin_input.trim() : "";
 
           // Tampilkan #view-boot agar tidak pernah ada layar putih kosong saat auto-login
           switchView("BOOT");
 
-          const resp = await postToGas({
+          const reqPayload = {
             action: "login_portal",
             nama_input: namaClean,
             kode_verifikasi: kodeClean
-          }, { retries: 1, timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS });
+          };
+          if (pinClean) reqPayload.pin_input = pinClean;
 
-          applyLoginResponse(resp, { nama_input: namaClean, kode_verifikasi: kodeClean });
+          const resp = await postToGas(reqPayload, {
+            retries: 1,
+            timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS
+          });
+
+          applyLoginResponse(resp, {
+            nama_input: namaClean,
+            kode_verifikasi: kodeClean,
+            pin_input: pinClean
+          });
 
           try {
             renderDashboard();
@@ -2266,6 +2590,7 @@
             console.error("[autoLogin -> renderDashboard] Error:", renderErr);
             document.getElementById("input-nama").value = namaClean;
             document.getElementById("input-kode").value = kodeClean;
+            setLoginStep("STEP1");
             showLoginError("Terjadi kendala saat menyiapkan tampilan beranda. Silakan klik Masuk Portal Latihan kembali.");
             switchView("LOGIN");
             return;
@@ -2277,20 +2602,48 @@
           console.error("[autoLogin] Error:", err);
           const namaClean = creds && creds.nama_input ? creds.nama_input : "";
           const kodeClean = creds && creds.kode_verifikasi ? creds.kode_verifikasi : "";
+          const rj = (err && err.responseJson) || {};
+
+          document.getElementById("input-nama").value = namaClean;
+          document.getElementById("input-kode").value = kodeClean;
+
+          if (rj.need_setup_pin === true) {
+            // Admin baru mereset PIN atau akun belum pernah setup PIN -> langsung ke Step 2A (anti-blank screen)
+            saveStoredCredentials(namaClean, kodeClean, "");
+            setLoginStep("SETUP_PIN", {
+              nama_input: namaClean,
+              kode_verifikasi: kodeClean,
+              nama_resmi: rj.nama_resmi || namaClean
+            });
+            showLoginError("");
+            switchView("LOGIN");
+            return;
+          }
+
+          if (rj.need_pin === true) {
+            // Membutuhkan input PIN / PIN sudah berubah -> langsung ke Step 2B (anti-blank screen)
+            saveStoredCredentials(namaClean, kodeClean, "");
+            setLoginStep("VERIFY_PIN", {
+              nama_input: namaClean,
+              kode_verifikasi: kodeClean,
+              nama_resmi: rj.nama_resmi || namaClean
+            });
+            showLoginError(rj.wrong_pin ? (err.message || "PIN berubah atau tidak sesuai. Silakan masukkan PIN 6 digit pribadimu.") : "");
+            switchView("LOGIN");
+            return;
+          }
 
           if (err && err.isBusinessError) {
             // Respons server { ok: false }: hapus localStorage dan tampilkan pesan server di LOGIN
             try {
               localStorage.removeItem(PORTAL_CONFIG.STORAGE_USER_KEY);
             } catch (e) {}
-            document.getElementById("input-nama").value = namaClean;
-            document.getElementById("input-kode").value = kodeClean;
+            setLoginStep("STEP1");
             showLoginError(err.message || "Akun tidak valid atau sudah tidak aktif. Silakan masuk kembali.");
             switchView("LOGIN");
           } else {
             // Error jaringan / timeout: pertahankan localStorage, prefill form, tampilkan pesan ramah
-            document.getElementById("input-nama").value = namaClean;
-            document.getElementById("input-kode").value = kodeClean;
+            setLoginStep("STEP1");
             showLoginError("Koneksi ke server lambat. Silakan klik Masuk Portal Latihan kembali.");
             switchView("LOGIN");
           }
@@ -2304,7 +2657,8 @@
           const resp = await postToGas({
             action: "login_portal",
             nama_input: portalData.credentials.nama_input,
-            kode_verifikasi: portalData.credentials.kode_verifikasi
+            kode_verifikasi: portalData.credentials.kode_verifikasi,
+            pin_input: portalData.credentials.pin_input || ""
           }, { retries: 2, timeoutMs: PORTAL_CONFIG.FETCH_TIMEOUT_MS });
 
           applyLoginResponse(resp, portalData.credentials);
@@ -2345,6 +2699,7 @@
         }
         document.getElementById("input-nama").value = "";
         document.getElementById("input-kode").value = "";
+        setLoginStep("STEP1");
         showLoginError("");
         switchView("LOGIN");
         showToast("Berhasil keluar akun.", "info");
@@ -2969,12 +3324,30 @@
 
       function resolveArsipBank(kodeArsip) {
         const banks = window.ARSIP_BANK || {};
-        if (banks[kodeArsip]) return banks[kodeArsip];
-        const target = String(kodeArsip || "").trim().toUpperCase();
+        if (!kodeArsip) return null;
+        const rawKey = String(kodeArsip).trim();
+        const noSpaceKey = rawKey.replace(/\s+/g, "");
+
+        // Cek langsung: exact key & fallback tanpa spasi (misal "TKA INDO1" -> "TKAINDO1")
+        if (banks[rawKey]) return banks[rawKey];
+        if (banks[noSpaceKey]) return banks[noSpaceKey];
+
+        const targetUpper = rawKey.toUpperCase();
+        const targetCompact = noSpaceKey.toUpperCase();
         const keys = Object.keys(banks);
         for (let i = 0; i < keys.length; i++) {
-          const b = banks[keys[i]];
-          if (keys[i].toUpperCase() === target || (b && String(b.kode_arsip || "").toUpperCase() === target)) {
+          const k = keys[i];
+          const b = banks[k];
+          const kUpper = String(k).trim().toUpperCase();
+          const kCompact = kUpper.replace(/\s+/g, "");
+          const bUpper = b && b.kode_arsip ? String(b.kode_arsip).trim().toUpperCase() : "";
+          const bCompact = bUpper.replace(/\s+/g, "");
+          if (
+            kUpper === targetUpper ||
+            kCompact === targetCompact ||
+            bUpper === targetUpper ||
+            bCompact === targetCompact
+          ) {
             return b;
           }
         }
@@ -3088,10 +3461,10 @@
           passageCol.classList.add("hidden");
           questionCol.className = "max-w-3xl w-full mx-auto";
         }
-
+        const pgkRowCount = Array.isArray(q.rows) && q.rows.length > 0 ? q.rows.length : 4;
         const formatLabels = {
           PG_5: "Pilihan Ganda (Pilih 1 Jawaban)",
-          PGK_TABEL: "PG Kompleks Tabel",
+          PGK_TABEL: "PG Kompleks Tabel (" + pgkRowCount + " Pernyataan)",
           PGK_MULTI_2: "PG Kompleks Multi-Pilih (Pilih Tepat 2)",
           ISIAN_ANGKA: "Isian Singkat Angka (Format Ketat)",
           ISIAN_KATA: "Isian Singkat Kata (Format Ketat)"
@@ -3372,9 +3745,9 @@
           container.querySelectorAll('input[type="radio"]').forEach(function (r) { r.disabled = true; });
           const keyMap = {};
           correctKey.split("-").forEach(function (p) { keyMap[p.slice(0, -1)] = p.slice(-1); });
-          container.querySelectorAll("tbody tr").forEach(function (tr) {
+          container.querySelectorAll("tbody tr").forEach(function (tr, rowIdx) {
             const rowId = tr.dataset.rowId;
-            const num = String(rowId).replace(/\D+/g, "");
+            const num = String(rowId || "").replace(/\D+/g, "") || String(rowIdx + 1);
             const expected = keyMap[num] || keyMap[rowId];
             const picked = archiveQuizState.currentSelection && archiveQuizState.currentSelection[rowId];
             tr.className = picked === expected ? "bg-emerald-50/70" : "bg-red-50/70";
@@ -3483,11 +3856,13 @@
         const namaSiswa = (portalData.profil && (portalData.profil.nama_siswa || portalData.profil.nama)) ||
                           (portalData.credentials && portalData.credentials.nama_input) || "";
         const kodeVerifikasi = (portalData.credentials && portalData.credentials.kode_verifikasi) || "";
+        const pinInput = (portalData.credentials && portalData.credentials.pin_input) || "";
 
         const payload = {
           action: "submit_arsip_susulan",
           kode_verifikasi: kodeVerifikasi,
           nama_siswa: namaSiswa,
+          pin_input: pinInput,
           kode_arsip: archiveQuizState.catalogItem.kode_arsip,
           benar: benar,
           total_soal: total,
@@ -4747,11 +5122,13 @@
         const namaSiswa = (portalData.profil && (portalData.profil.nama_siswa || portalData.profil.nama)) ||
                           (portalData.credentials && portalData.credentials.nama_input) || "";
         const kodeVerifikasi = (portalData.credentials && portalData.credentials.kode_verifikasi) || "";
+        const pinInput = (portalData.credentials && portalData.credentials.pin_input) || "";
 
         const payload = {
           action: "submit_misi",
           kode_verifikasi: kodeVerifikasi,
           nama_siswa: namaSiswa,
+          pin_input: pinInput,
           week_id: missionState.mission.week_id,
           mission_id: missionState.mission.mission_id,
           subtes: missionState.mission.subtes,
@@ -5446,9 +5823,69 @@
 
         bind("login-form", "submit", function (e) {
           e.preventDefault();
+          if (loginFlowState.step === "SETUP_PIN") {
+            const newPin = String(document.getElementById("input-new-pin").value || "").trim();
+            const confirmPin = String(document.getElementById("input-confirm-pin").value || "").trim();
+            if (!/^\d{6}$/.test(newPin)) {
+              showLoginError("PIN wajib terdiri dari tepat 6 digit angka (0–9).");
+              return;
+            }
+            if (newPin !== confirmPin) {
+              showLoginError("Konfirmasi PIN tidak sama. Pastikan kedua kotak PIN 6 angka persis cocok.");
+              return;
+            }
+            performManualLogin(loginFlowState.nama_input, loginFlowState.kode_verifikasi, { new_pin: newPin });
+            return;
+          }
+
+          if (loginFlowState.step === "VERIFY_PIN") {
+            if (loginFlowState.pinLockUntilMs > Date.now()) {
+              updateVerifyPinButtonLockState();
+              return;
+            }
+            const pinVal = String(document.getElementById("input-verify-pin").value || "").trim();
+            if (!/^\d{6}$/.test(pinVal)) {
+              showLoginError("Masukkan tepat 6 digit angka PIN pribadimu.");
+              return;
+            }
+            performManualLogin(loginFlowState.nama_input, loginFlowState.kode_verifikasi, { pin_input: pinVal });
+            return;
+          }
+
           const nama = document.getElementById("input-nama").value;
           const kode = document.getElementById("input-kode").value;
           performManualLogin(nama, kode);
+        });
+
+        // Tombol ikon mata (Show/Hide) untuk Kode Verifikasi & seluruh kotak PIN
+        document.querySelectorAll("[data-toggle-target]").forEach(function (toggleBtn) {
+          toggleBtn.addEventListener("click", function () {
+            const targetId = toggleBtn.getAttribute("data-toggle-target");
+            const inp = targetId ? document.getElementById(targetId) : null;
+            if (!inp) return;
+            const isMasked = inp.type === "password";
+            inp.type = isMasked ? "text" : "password";
+            toggleBtn.classList.toggle("text-blue-600", isMasked);
+            toggleBtn.classList.toggle("text-slate-400", !isMasked);
+          });
+        });
+
+        // Jaga kotak PIN hanya menerima digit angka (0-9) maks 6 karakter
+        ["input-new-pin", "input-confirm-pin", "input-verify-pin"].forEach(function (pinId) {
+          bind(pinId, "input", function (ev) {
+            const cleaned = String(ev.target.value || "").replace(/\D+/g, "").slice(0, 6);
+            if (ev.target.value !== cleaned) ev.target.value = cleaned;
+          });
+        });
+
+        bind("btn-setup-pin-back", "click", function () {
+          showLoginError("");
+          setLoginStep("STEP1");
+        });
+
+        bind("btn-verify-pin-back", "click", function () {
+          showLoginError("");
+          setLoginStep("STEP1");
         });
 
         bind("btn-lock-answer", "click", handleLockAnswer);
